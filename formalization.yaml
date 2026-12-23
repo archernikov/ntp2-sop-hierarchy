@@ -1,0 +1,124 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Simplicity and the SOP hierarchy in NTP₂ theories"
+  description: >-
+    For each positive integer n, an NTP₂ theory is simple if and only if
+    it is NSOPₙ. An NTP₂ theory that is NSOP and nonsimple has a unary
+    inp-pattern of depth ω with mutually indiscernible, 2-inconsistent
+    rows. Consequently a strong theory is simple if and only if it is NSOP.
+  authors: ["Artem Chernikov"]
+  responsible_maintainers: ["Artem Chernikov"]
+  license: "Apache-2.0"
+
+repository:
+  role: substantive-development
+
+classification:
+  arxiv: ["math.LO"]
+  msc2020: ["03C45", "03B35"]
+
+sources:
+  - title: "Simplicity and cuts in indiscernible sequences"
+    type: paper
+    relationship: formalizes
+    id: "sha256:e2705dfca5aa6e798046abe6aac6c3fb366a2b6430b61b2dee08d2e6d0abf34a"
+    location: "Corollaries 1.1, 5.6 and 6.3 and Theorem 6.1, draft of December 18, 2026"
+    note: >-
+      The digest identifies the LaTeX source of the unbylined draft.
+  - title: "SOP₂ = SOP₃"
+    authors: ["Artem Chernikov"]
+    type: paper
+    relationship: adapts
+    id: "https://arxiv.org/abs/2608.13291v1"
+    location: "The final combinatorial argument in the proof of Theorem 3.2"
+    note: >-
+      The two configurations giving an SOP₃ formula are used in a
+      direct proof from a tree witnessing TP in an NTP₂ theory.
+  - title: "Theories without the tree property of the second kind"
+    authors: ["Artem Chernikov"]
+    type: paper
+    relationship: background
+    id: "https://doi.org/10.1016/j.apal.2013.10.002"
+    location: "Problem 3.16"
+related_formalizations:
+  - id: "git:e1d64e31eac2c70369960820e66b65bdeda238cb"
+    relationship: adapts
+    note: >-
+      Finite multiplicity and Kueker's conjecture, by Artem Chernikov,
+      Yatir Halevi and Itay Kaplan. The ordered ultrafilter product,
+      ultrapower construction and finite ranking argument are adapted
+      from this Apache-2.0 development. NOTICE identifies the files.
+  - id: "https://github.com/archernikov/compact-lascar/tree/7bc83ebeee6f19d40270a6201569389cb5c5257f"
+    relationship: builds-on
+    note: >-
+      Compact Hausdorff groups as Lascar groups of simple theories, by
+      Artem Chernikov. The formulation of indiscernibility compares
+      index maps with the same order relations.
+status:
+  scope: >-
+    The comparison covers all positive finite levels of the SOP hierarchy,
+    the one-variable pattern obtained from the chain and height theorems,
+    and the strict order corollary for strong theories. The question
+    whether every NTP₂ theory with NSOP is simple remains open in this
+    development.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+
+automation:
+  methods:
+    - method: agent
+      models: ["OpenAI GPT-6 (Codex)"]
+      framework: "Codex"
+      tool_setup: "Lean 4, Mathlib, Lake, Comparator and shell tools"
+      prompting_notes: >-
+        Formalize the finite hierarchy in NTP₂ and the strict order
+        result for strong theories. Isolate the inp-pattern obtained
+        under NTP₂, NSOP and nonsimplicity.
+  notes: >-
+    The manuscript was developed with ChatGPT assistance. Codex wrote
+    the Lean proofs, adapted the credited code, prepared the repository
+    and ran the local checks. The status fields refer to the solution.
+    The challenge uses one deliberate proof hole per comparison target.
+
+fidelity:
+  divergences: >-
+    The formalization uses Mathlib's single-sorted first-order syntax.
+    Symbols, model domains and tuple domains lie in Type 0. The language
+    may be uncountable. No completeness hypothesis on the theory is needed.
+    The proof derives the tree dichotomy directly and specializes the cut
+    argument to the language of a single relation. Finite approximations
+    to an increasing chain of sections give the cycle obstructions.
+    The middle target combines Corollary 5.6 and Theorem 6.1. Its model
+    realizes all transversals of the unary pattern. The definition of
+    strongness only asks for finite satisfiability of transversals.
+
+review:
+  status: "agent-reviewed"
+  reviewers: []
+  notes: >-
+    Codex compared the statements with the draft and performed local
+    proof and metadata checks. Human and registry review are pending.
+
+alignment:
+  namespace: SimplicityViaCuts
+  statements:
+    - source: "Corollary 1.1"
+      lean: "SimplicityViaCuts.simple_iff_nsopn"
+      module: "Solution"
+      status: proved
+      note: "In NTP₂, simplicity is equivalent to NSOPₙ for every fixed n ≥ 1."
+    - source: "Consequence of Corollary 5.6 and Theorem 6.1"
+      lean: "SimplicityViaCuts.unary_inp_of_ntp2_nsop"
+      module: "Solution"
+      status: proved
+      note: >-
+        In NTP₂, NSOP and nonsimplicity yield a unary inp-pattern of
+        depth ω with mutually indiscernible, 2-inconsistent rows.
+    - source: "Corollary 6.3"
+      lean: "SimplicityViaCuts.strong_collapse"
+      module: "Solution"
+      status: proved
+      note: "For a strong theory, simplicity is equivalent to NSOP."

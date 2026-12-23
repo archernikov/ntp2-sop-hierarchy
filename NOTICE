@@ -1,0 +1,23 @@
+Simplicity and cuts in indiscernible sequences
+Lean formalization of the SOP hierarchy and the strict order corollary
+
+This distribution includes modified portions of the Apache-2.0 Lean
+development Finite multiplicity and Kueker's conjecture by Artem Chernikov,
+Yatir Halevi and Itay Kaplan. The source revision is Git commit
+e1d64e31eac2c70369960820e66b65bdeda238cb.
+
+* Cuts/OrderedProducts.lean adapts Kueker/EMOrder.lean for the ordered
+  products used to extract indiscernible sequences.
+* Cuts/Compact.lean adapts the ultrapower and diagonal witness arguments
+  of Kueker/Saturated.lean.
+* Cuts/Intervals.lean adapts the finite ranking argument from
+  Kueker/OrderPattern.lean.
+
+The formulation of indiscernibility in Cuts/Indiscernibles.lean draws on
+FormulaIndiscernible in CompactLascarProof/Statement.lean from Compact
+Hausdorff groups as Lascar groups of simple theories by Artem Chernikov,
+Apache-2.0, Git commit 7bc83ebeee6f19d40270a6201569389cb5c5257f.
+
+The adapted files use this project's namespaces and interfaces. No
+earlier Lean project is a build dependency. See LICENSE for the terms
+of the Apache License, Version 2.0.
