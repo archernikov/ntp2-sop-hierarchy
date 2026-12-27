@@ -83,16 +83,25 @@ theorem sign_bound (a : Atom) (q : Prop) (μ : Law World) : |μ.ev (signCost q a
 theorem bins (I : Type) [Finite I] (n : ℕ) (hε : 0 < ε) :
     ∃ (K : Type) (_ : Finite K) (color : Law World → (I → ℕ) → K),
       ∀ μ u v, color μ u = color μ v → Close μ n ε u v := by
-  obtain ⟨s,_,hs⟩ := lower_grid (TestOn I n) hε
-  have f (μ) (u) : ∃ t : ↥s, ∀ i, t.val i ≤ stats μ n u i ∧ stats μ n u i ≤ t.val i + ε := by
-    obtain ⟨t,ht,h⟩ := hs (stats μ n u) (stats_bd _ _ _)
-    exact ⟨⟨t,ht⟩,h⟩
-  choose color hc using f
-  refine ⟨↥s,inferInstance,color,?_⟩
+  let K := Fin (⌊2 / ε⌋₊ + 1)
+  let bin (x : ℝ) (h : |x| ≤ 1) : K :=
+    ⟨⌊(x + 1)/ε⌋₊, Nat.lt_succ_of_le (Nat.floor_mono
+      (div_le_div_of_nonneg_right (by linarith [(abs_le.mp h).2]) hε.le))⟩
+  have bound (x : ℝ) (h : |x| ≤ 1) :
+      (↑(bin x h).val : ℝ) * ε ≤ x+1 ∧ x+1 < ((bin x h).val + (1:ℝ)) * ε := by
+    have l : 0 ≤ x+1 := by linarith [(abs_le.mp h).1]
+    exact ⟨(le_div_iff₀ hε).mp (Nat.floor_le (div_nonneg l hε.le)),
+      (div_lt_iff₀ hε).mp (Nat.lt_floor_add_one _)⟩
+  let color (μ : Law World) (u : I → ℕ) (i : TestOn I n) :=
+    bin (stats μ n u i) (stats_bd μ n u i)
+  refine ⟨TestOn I n → K,inferInstance,color,?_⟩
   intro μ u v eq i
-  have hh := hc μ u i
-  rw [eq] at hh
-  exact abs_le.mpr ⟨by linarith [hc μ v i],by linarith [hc μ v i]⟩
+  have left := bound _ (stats_bd μ n u i)
+  have right := bound _ (stats_bd μ n v i)
+  have e := congrFun eq i
+  unfold color at e
+  rw [e] at left
+  exact abs_le.mpr ⟨by linarith,by linarith⟩
 
 end OrderLaws
 end

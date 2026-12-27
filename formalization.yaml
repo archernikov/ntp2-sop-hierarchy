@@ -29,15 +29,25 @@ sources:
     location: "Corollaries 1.1, 5.6 and 6.3 and Theorem 6.1, draft of December 18, 2026"
     note: >-
       The digest identifies the LaTeX source of the unbylined draft.
-  - title: "A nonsimple NSOP theory without TP₂. A finite proof"
+  - title: "A nonsimple NTP₂ theory without the strict order property"
     type: paper
     relationship: formalizes
+    id: "sha256:430ad52694a9c89d5f28a39abb93a9b0e00ba8ec1f32df18cd671d360a647843"
+    location: >-
+      Theorem 1.1, Propositions 4.2, 6.1, 7.2, 8.2 and 8.3,
+      Corollaries 4.3, 7.3 and 9.1, draft of December 27, 2026
+    note: >-
+      The digest identifies the unbylined LaTeX source. The formalization
+      includes the definition by two axiom schemes in Section 2. The
+      decidability part of Proposition 4.2 is proved in the paper only.
+  - title: "A nonsimple NSOP theory without TP₂. A finite proof"
+    type: paper
+    relationship: adapts
     id: "sha256:6dfb2c07c9a113bcad5e2d25223baabea625a40342216ca1302f965fdd70436b"
     location: "Theorem 1.1 and Section 10, draft of December 26, 2026"
     note: >-
-      The digest identifies the unbylined LaTeX source. The graph
-      construction and its formal proof were developed together with
-      ChatGPT and Codex in response to the endpoint question.
+      The first version of the construction gives the finite arguments
+      used in the Lean proofs of NSOP and NTP₂.
   - title: "SOP₂ = SOP₃"
     authors: ["Artem Chernikov"]
     type: paper
@@ -53,6 +63,12 @@ sources:
     relationship: background
     id: "https://doi.org/10.1016/j.apal.2013.10.002"
     location: "Problem 3.16 and the discussion immediately following it"
+  - title: "Toward a new dichotomy in NSOP theories"
+    authors: ["Michele Bailetti"]
+    type: paper
+    relationship: background
+    id: "https://arxiv.org/abs/2611.36324"
+    location: "Question 1.1 and Proposition 2.5"
 related_formalizations:
   - id: "git:e1d64e31eac2c70369960820e66b65bdeda238cb"
     relationship: adapts
@@ -90,36 +106,45 @@ automation:
         under NTP₂, NSOP and nonsimplicity. Construct and check a
         counterexample to the proposed extension to ordinary NSOP.
         Integrate the proof with the finite hierarchy using the same
-        definitions of TP, TP₂ and SOP.
+        definitions of TP, TP₂ and SOP. Simplify the proof and
+        specify the language and theory explicitly.
   notes: >-
-    The earlier manuscript was developed with ChatGPT assistance.
-    ChatGPT developed the construction using probability measures on orders and drafted
-    its mathematical proof. Codex wrote the Lean proofs, adapted the
-    credited code, integrated the developments and ran the local checks.
+    The manuscript on cuts was developed with ChatGPT assistance.
+    ChatGPT and Codex developed the graph construction, drafted the
+    proof and simplified the amalgamation argument. Codex wrote the
+    Lean proofs, adapted the credited code, integrated the developments
+    and ran the local checks.
     The status fields refer to the solution.
     The challenge uses one deliberate proof hole per comparison target.
 
 fidelity:
   divergences: >-
     The formalization uses Mathlib's single-sorted first-order syntax.
-    Symbols, model domains and tuple domains lie in Type 0. The language
-    in the general results may be uncountable. Those results do not
-    assume completeness.
+    In the five comparison statements the symbols, models and tuple
+    index types lie in Type 0. The general results allow uncountable
+    languages and do not assume completeness.
     The proof derives the tree dichotomy directly and specializes the cut
     argument to the language of a single relation. Finite approximations
     to an increasing chain of sections give the cycle obstructions.
     The unary pattern target combines Corollary 5.6 and Theorem 6.1. Its model
     realizes all transversals of the unary pattern. The definition of
     strongness only asks for finite satisfiability of transversals.
-    The graph result uses the complete theory of a relation on the
-    natural numbers. The auxiliary order distributions on finite sets
-    are restrictions of positive unital linear functionals. Quantified
-    graph formulas are handled by a finite determination lemma. The
-    theory inherits the finite levels and the unary pattern by the first
-    two targets. The two-step formulas for finite cycles are proved in
-    the solution library. The comparison does not assert decidability,
-    quantifier elimination for the expansion or the particular formulas
-    for the unary pattern in the draft.
+    The graph in the fourth target has domain the natural numbers.
+    The solution library identifies its complete theory with the graph
+    consequences of the two axiom schemes. It proves quantifier
+    elimination and model completion in the expanded language for
+    models in arbitrary universes. For NSOP and NTP₂ the Lean proofs
+    use bounds on finite configurations in place of indiscernibles.
+    The witnesses to the finite levels and the unary pattern are the
+    path formulas of Section 8. For the pattern the formalization
+    uses the general theorem on heights in the same library.
+    Directed girth five, the assertions about the expansion, the
+    specific formulas and Corollary 9.1 are proved in the library
+    outside the five comparison statements. Positive maximality of
+    order two is expressed by the finite graph characterization of
+    Bailetti's Proposition 2.5. The equivalence with the abstract
+    pattern definition and the decidability argument are outside
+    the formalization.
 
 review:
   status: "agent-reviewed"
@@ -148,7 +173,7 @@ alignment:
       module: "Solution"
       status: proved
       note: "For a strong theory, simplicity is equivalent to NSOP."
-    - source: "A nonsimple NSOP theory without TP₂, Theorem 1.1, with the finite hierarchy and unary pattern"
+    - source: "A nonsimple NTP₂ theory without the strict order property, Theorem 1.1 and Corollary 4.3"
       lean: "SimplicityViaCuts.graph_counterexample"
       module: "Solution"
       status: proved
@@ -156,7 +181,7 @@ alignment:
         The same countable oriented graph has a rational forward chain,
         no directed triangle and a complete NSOP, NTP₂ theory with TP,
         all finite SOPₙ and a unary inp-pattern of depth ω.
-    - source: "A nonsimple NSOP theory without TP₂, Theorem 1.1"
+    - source: "A nonsimple NTP₂ theory without the strict order property, Theorem 1.1"
       lean: "SimplicityViaCuts.nsop_ntp2_not_simple"
       module: "Solution"
       status: proved

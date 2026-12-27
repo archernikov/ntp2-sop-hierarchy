@@ -14,12 +14,12 @@ variable {α β I : Type} {D : Diagram} {B C : Set ℕ} {k n : ℕ}
 def Diagram.lists (D : Diagram) (k : ℕ) (y : I → β → ℕ) (i : I) := D.list k (y i)
 
 theorem realize_colors [Finite I] [Finite α] [Finite β]
-    {φ : G.Formula (α ⊕ β)} (h : Detects φ k) (hd : D.Rich) (hk : k ≤ n)
+    {φ : LStar.Formula (α ⊕ β)} (h : Detects φ k) (hd : D.Rich) (hk : k ≤ n)
     (r : RowData D n (D.list k x) (D.lists k y))
     (l : Layout D n (D.list k x) (D.lists k y) B C)
     (hb : D.Partial B n μ) (hc : D.Partial C n μ) {i : I} {q : I → Atom → Prop}
     (cost : Cheap D n (D.list k x) (D.lists k y) B C μ i q) :
-    ∃ z, ∀ j, D.holds φ z (y j) ↔ (D.paint B C (q j)).color k φ x (y i) := by
+    ∃ z, ∀ j, D.instanceOf φ z (y j) ↔ (D.paint B C (q j)).color k φ x (y i) := by
   let X := D.list k x
   let Y := D.lists k y
   choose ps move using r.move i

@@ -1,5 +1,6 @@
 module
 public import OrderLaws.Tuple
+public import Mathlib.Basic.Finite.Sigma
 
 /-!
 # Finitely many local observations
@@ -12,7 +13,7 @@ noncomputable section
 namespace OrderLaws
 open scoped Classical
 
-abbrev TestOn (I : Type) (n : ℕ) := Σ t : ↥(supply n).prior, Fin t.1.ar → I
+abbrev TestOn (I : Type) (n : ℕ) := Σ t : ↥(prior n), Fin t.1.ar → I
 
 variable {I J : Type} {n k : ℕ} {u v : I → ℕ} {p : Perm}
 

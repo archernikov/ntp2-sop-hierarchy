@@ -8,7 +8,7 @@ namespace OrderLaws
 open Diagram
 
 variable {I α β : Type} {D : Diagram} {μ : Law World} {k n : ℕ}
-  {φ : G.Formula (α ⊕ β)} {x : α → ℕ} {y : I → β → ℕ}
+  {φ : LStar.Formula (α ⊕ β)} {x : α → ℕ} {y : I → β → ℕ}
 
 theorem reverse_row [Finite I] [Finite α] [Finite β] (h : Detects φ k)
     (hd : D.Rich) (hk : k ≤ n) (r : RowData D n (D.list k x) (D.lists k y))
@@ -16,10 +16,10 @@ theorem reverse_row [Finite I] [Finite α] [Finite β] (h : Detects φ k)
     {f g : Bool → I} (hf : Function.Injective f)
     (eq : profile D n (double (expand D n (D.lists k y)) f) =
       profile D n (double (expand D n (D.lists k y)) g))
-    (no : ¬D.holds φ x (y (f false))) (yes : D.holds φ x (y (g false)))
+    (no : ¬D.instanceOf φ x (y (f false))) (yes : D.instanceOf φ x (y (g false)))
     (cl : Close μ n (funds n/4) (pairList D k x (y (f false))) (pairList D k x (y (f true))))
     (cl' : Close μ n (funds n/4) (pairList D k x (y (g false))) (pairList D k x (y (g true)))) :
-    ∃ z, D.holds φ z (y (f false)) ∧ ¬D.holds φ z (y (f true)) := by
+    ∃ z, D.instanceOf φ z (y (f false)) ∧ ¬D.instanceOf φ z (y (f true)) := by
   let X := D.list k x
   let Y := D.lists k y
   let T := scope X (Y ∘ f)
@@ -38,7 +38,7 @@ theorem reverse_row [Finite I] [Finite α] [Finite β] (h : Detects φ k)
     exact m.within l ha
   have fix : Carries p X X := (m.moves false).fixes.carries Set.Subset.rfl
   have my (i) : Carries p (Y (f i)) (Y (g i)) := (m.moves i).params
-  have ly : (D.pull p).holds φ x (y (f false)) := by
+  have ly : (D.pull p).instanceOf φ x (y (f false)) := by
     rw [holds_pull,fix.base.comp,(my false).base.comp]
     exact yes
   have close : Close (μ.pull p) n (funds n/4) (pairList D k x (y (f false)))

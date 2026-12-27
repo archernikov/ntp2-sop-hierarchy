@@ -10,12 +10,12 @@ open Diagram Atom
 
 /-- At least m distinct common intermediate points. Read only the first m
 entries of the parameter list. -/
-def Paths (R : ℕ → ℕ → Prop) (m : ℕ) (x : ℕ) (y : ℕ → ℕ) :=
-  ∃ v : Fin m → ℕ, Function.Injective v ∧ ∀ i, R x (v i) ∧ ∀ j : Fin m, R (v i) (y j)
+def Paths {M : Type} (R : M → M → Prop) (m : ℕ) (x : M) (y : ℕ → M) :=
+  ∃ v : Fin m → M, Function.Injective v ∧ ∀ i, R x (v i) ∧ ∀ j : Fin m, R (v i) (y j)
 
 variable {m N n : ℕ} {R : ℕ → ℕ → Prop} {D : Diagram}
 
-theorem Paths.down {x y} (h : Paths R N x y) (le : m ≤ N) : Paths R m x y := by
+theorem Paths.down {M : Type} {R : M → M → Prop} {x y} (h : Paths R N x y) (le : m ≤ N) : Paths R m x y := by
   obtain ⟨v,hv,e⟩ := h
   let f := Fin.castLE le
   exact ⟨v ∘ f,hv.comp (fun _ _ h => Fin.ext (congrArg (@Fin.val N) h)),

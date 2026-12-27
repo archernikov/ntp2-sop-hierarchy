@@ -1,5 +1,6 @@
 module
 public import OrderLaws.Permutation
+public import Mathlib.Data.Set.Finite.Lattice
 
 /-! # Partial traces under change of coordinates -/
 @[expose] public section

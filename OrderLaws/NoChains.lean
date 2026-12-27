@@ -9,7 +9,7 @@ open Diagram
 open scoped Classical
 
 variable {α β : Type} [Finite α] [Finite β] {D : Diagram}
-  {φ : G.Formula (α ⊕ β)} {k n m : ℕ}
+  {φ : LStar.Formula (α ⊕ β)} {k n m : ℕ}
 
 private theorem no_homogeneous_chain (hd : D.Rich) (h : Detects φ k)
     (hk : k ≤ n) (hn : 0 < n)
@@ -19,7 +19,7 @@ private theorem no_homogeneous_chain (hd : D.Rich) (h : Detects φ k)
     (close : ∀ μ u v, bin μ u = bin μ v → Close μ n (funds n/4) u v)
     {y : Fin (m+m) → β → ℕ}
     (hom : Pairs D n (expand D n (D.lists k y))) :
-    ¬Increasing (D.holds φ) y := by
+    ¬Increasing (D.instanceOf φ) y := by
   intro chain
   obtain ⟨x,no,yes⟩ := chain.cut (by omega)
   let X := D.list k x
@@ -54,8 +54,8 @@ private theorem no_homogeneous_chain (hd : D.Rich) (h : Detects φ k)
 
 /-- No formula of the graph has arbitrarily long chains under strict
 inclusion of sections. The bound works for all rich diagrams. -/
-theorem no_chains (φ : G.Formula (α ⊕ β)) :
-    ∃ N, ∀ (D : Diagram), D.Rich → ∀ y : Fin N → β → ℕ, ¬Increasing (D.holds φ) y := by
+theorem no_chains (φ : LStar.Formula (α ⊕ β)) :
+    ∃ N, ∀ (D : Diagram), D.Rich → ∀ y : Fin N → β → ℕ, ¬Increasing (D.instanceOf φ) y := by
   obtain ⟨k,h⟩ := detects φ
   let J := Slots α k
   let K := Slots β k

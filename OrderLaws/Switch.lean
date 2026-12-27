@@ -38,7 +38,7 @@ theorem endpoint {y : β → ℕ} (hk : k ≤ n)
       · exact (hb i le).2 a hv hr ha
       · exact (hc i le).2 a hv hr (by_contra fun h' => hm ⟨ha,h'⟩)
 
-theorem reverse_pair [Finite α] [Finite β] {φ : G.Formula (α ⊕ β)}
+theorem reverse_pair [Finite α] [Finite β] {φ : LStar.Formula (α ⊕ β)}
     (h : Detects φ k) (hd : D.Rich) (he : E.Rich) (hk : k ≤ n)
     (r : RowData D n (D.list k x) (D.lists k y))
     (l : Layout D n (D.list k x) (D.lists k y) B C)
@@ -46,10 +46,10 @@ theorem reverse_pair [Finite α] [Finite β] {φ : G.Formula (α ⊕ β)}
     (fb : ∀ i ≤ n, E.FreeAt i B (B ∪ C)) (fc : ∀ i ≤ n, E.FreeAt i C (B ∪ C))
     (hb : ∀ i ≤ n, D.Match E B i) (hc : ∀ i ≤ n, D.Match E C i)
     (hx : D.list k x = E.list k x) (hy : D.list k (y false) = E.list k (y false))
-    (no : ¬D.holds φ x (y false)) (yes : E.holds φ x (y false))
+    (no : ¬D.instanceOf φ x (y false)) (yes : E.instanceOf φ x (y false))
     (cl : Close μ n (funds n/4) (pairList D k x (y false)) (pairList D k x (y true)))
     (cl' : Close ν n (funds n/4) (pairList D k x (y false)) (pairList D k x (y true))) :
-    ∃ z, D.holds φ z (y false) ∧ ¬D.holds φ z (y true) := by
+    ∃ z, D.instanceOf φ z (y false) ∧ ¬D.instanceOf φ z (y true) := by
   let P (q) := (D.paint B C q).color k φ x (y false)
   let use (a : Atom) := a ∈ pool (Set.range (D.list k x) ∪ Set.range (D.list k (y false))) n ∧
     Mixed a B C
@@ -57,10 +57,10 @@ theorem reverse_pair [Finite α] [Finite β] {φ : G.Formula (α ⊕ β)}
   have stop : P E.yes := (color_iff h he (endpoint hk hx hy hb hc)).mpr yes
   have first (a) (ha : use a) : μ.ev (signCost (D.yes a) a) ≤ funds n/8 := by
     have hm := mixed_cost ld l.left l.right ha.1.1 (ha.1.2.2.trans (l.one false)) ha.2
-    exact hm.trans (by linarith [funds_next n,funds_pos n])
+    exact hm.trans (by linarith [funds_next ((Nat.zero_le _).trans_lt ha.1.2.1),funds_pos n])
   have last (a) (ha : use a) : ν.ev (signCost (E.yes a) a) ≤ funds n/8 := by
     have hm := mixed_cost le fb fc ha.1.1 (ha.1.2.2.trans (l.one false)) ha.2
-    exact hm.trans (by linarith [funds_next n,funds_pos n])
+    exact hm.trans (by linarith [funds_next ((Nat.zero_le _).trans_lt ha.1.2.1),funds_pos n])
   obtain ⟨ρ,lo,hi,⟨t,ht,ht',rfl⟩,neg,pos,loC,hiC⟩ :=
     interpolation P use _ _ start stop (funds_pos _) first last
   let q (b : Bool) := if b then lo else hi

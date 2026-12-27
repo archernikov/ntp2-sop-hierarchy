@@ -4,10 +4,8 @@ public import OrderLaws
 /-!
 # Comparisons on an initial rational chain
 
-At a high level one can approximate the indicator of a backward
-comparison. Its value on the initial order is zero, so the sign
-copied to the rich diagram bounds its expectation under any legal
-law. Here one finite level suffices.
+By uniqueness the distribution on each pair of points of the original
+chain is concentrated on the given order.
 -/
 @[expose] public section
 noncomputable section
@@ -24,7 +22,9 @@ theorem Based.self (h : Based D) {x : ℕ} (hx : x ∈ seed.S) (i : ℕ) (j : Fi
 
 theorem Based.arrow (h : Based D) {x y : ℕ} (hx : x ∈ seed.S)
     (hy : y ∈ seed.S) (lt : denseOrder.lt x y) : D.R x y := by
-  apply (h.1 0 (atPair x y) edge_valid rfl (by rw [pair_span]; exact Set.insert_subset hx (Set.singleton_subset_iff.mpr hy))).mp
+  have sub : (atPair x y).span ⊆ seed.S := by
+    rw [pair_span]; exact Set.insert_subset hx (Set.singleton_subset_iff.mpr hy)
+  apply (h.1 0 (atPair x y) edge_valid rfl sub).mp
   change (atPair x y).pay denseOrder ≤ 0
   rw [pair_pay,ite_eq_left lt]
   norm_num
@@ -32,35 +32,23 @@ theorem Based.arrow (h : Based D) {x y : ℕ} (hx : x ∈ seed.S)
 theorem Based.chain (h : Based D) {x y : ℚ} (lt : x < y) :
     D.R (ratIndex x) (ratIndex y) := h.arrow ⟨x,rfl⟩ ⟨y,rfl⟩ (dense_lt lt)
 
-def miss (x y : ℕ) (o : World) : ℝ := if o.lt x y then 0 else 1
-
-theorem Based.miss_bound (h : Based D) (hn : 2 ≤ n)
+theorem Based.backward_zero (h : Based D)
     (paid : D.Paid S μ) {x y : ℕ} (hx : x ∈ S) (hy : y ∈ S)
     (bx : x ∈ seed.S) (by' : y ∈ seed.S) (lt : denseOrder.lt x y) :
-    μ.ev (miss x y) ≤ 3 * funds (n+1) := by
-  have hf : ({x,y} : Set ℕ).Finite := by simp
-  have hc : ({x,y} : Set ℕ).ncard ≤ n := by
-    have ne : x ≠ y := by rintro rfl; exact denseOrder.irr _ lt
-    rw [Set.ncard_pair ne]
-    exact hn
-  have hl : Obs.Local {x,y} (miss x y) := by
-    intro u v e
-    simp only [miss,e x (by simp) y (by simp)]
-  have hb : ∀ o, |miss x y o| ≤ 1 := by
-    intro o
-    unfold miss
-    split <;> norm_num
-  obtain ⟨a,hv,hr,hs,ha⟩ := approximate hf (by omega : 0 < n) hc hl hb
-  have yes : D.yes a := by
-    apply (h.1 n a hv hr (hs.trans (Set.insert_subset bx (Set.singleton_subset_iff.mpr by')))).mp
-    change a.pay denseOrder ≤ 0
-    simpa [miss,lt] using (ha denseOrder).1
-  have bound := D.label_bound paid hv (hs.trans (Set.insert_subset hx (Set.singleton_subset_iff.mpr hy)))
-  rw [D.cost_of_yes yes,hr] at bound
-  have b : μ.ev (miss x y) ≤ μ.ev (a.pay + fun _ => funds (n+1)) :=
-    μ.mono (fun o => (ha o).2)
-  rw [map_add,μ.const] at b
-  linarith
+    μ.ev (backward x y) = 0 := by
+  have sub : ({x,y} : Set ℕ) ⊆ seed.S := Set.insert_subset bx (Set.singleton_subset_iff.mpr by')
+  have sub' : ({x,y} : Set ℕ) ⊆ S := Set.insert_subset hx (Set.singleton_subset_iff.mpr hy)
+  have pure : D.Paid {x,y} (Law.pure denseOrder) := by
+    intro a hv hs i
+    rw [← cost_eq (h.1 a.rank a hv rfl (hs.trans sub))]
+    exact (sign_ordinary (Law.pure denseOrder) a).trans (add_nonneg
+      (D.before_nonneg a i) (funds_pos i).le)
+  have local' : Obs.Local {x,y} (backward x y) := by
+    intro o p e
+    simp only [backward,e x (by simp) y (by simp)]
+  have same := paid_unique (by simp) pure
+    (fun a hv hs => paid a hv (hs.trans sub')) (backward x y) local'
+  exact same.trans (ite_eq_left lt)
 
 theorem Based.forward_cost (h : Based D) (hd : D.Rich) (hn : 2 ≤ n)
     (paid : D.Paid S μ) {v y z : ℕ} (hv : v ∈ S) (hy : y ∈ S) (hz : z ∈ S)
@@ -83,16 +71,18 @@ theorem Based.forward_cost (h : Based D) (hd : D.Rich) (hn : 2 ≤ n)
         obtain ⟨_,j,hj⟩ := g v (by simp) ne.symm
         exact ne.symm ((h.self by' i j).symm.trans hj)
     simp [credit,nc]
-  have p := paid (atPair v y) edge_valid (by rw [pair_span]; exact Set.insert_subset hv (Set.singleton_subset_iff.mpr hy)) (n+1)
+  have sub : (atPair v y).span ⊆ S := by
+    rw [pair_span]; exact Set.insert_subset hv (Set.singleton_subset_iff.mpr hy)
+  have p := paid (atPair v y) edge_valid sub (n+1)
   rw [D.cost_of_yes arrow,limitAt,zero,zero_add] at p
-  have b : μ.ev (atPair v z).pay ≤ μ.ev ((atPair v y).pay + miss y z) := by
+  have b : μ.ev (atPair v z).pay ≤ μ.ev ((atPair v y).pay + backward y z) := by
     apply μ.mono
     intro o
-    simp only [Pi.add_apply,pair_pay,miss]
+    simp only [Pi.add_apply,pair_pay,backward]
     split_ifs <;> norm_num
     exact (show ¬o.lt v z from by assumption) (o.tr (by assumption : o.lt v y) (by assumption))
   rw [map_add] at b
-  linarith [h.miss_bound hn paid hy hz by' bz lt, funds_next n, funds_pos n]
+  linarith [h.backward_zero paid hy hz by' bz lt, funds_next (by omega : 0 < n), funds_pos n]
 
 end OrderLaws.GraphLevels
 end

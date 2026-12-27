@@ -47,42 +47,13 @@ theorem Rich.pull (p : Perm) (h : D.Rich) : (D.pull p).Rich := by
       rw [pull_trans,he]
       exact hh
 
-/-- An ordinary diagram with a prescribed interpretation of empty supports. -/
-def blank (D : Diagram) (μ : Law World) : Diagram :=
-  ⟨fun _ _ x => x,fun a => if a.span ⊆ ∅ then D.yes a else ordinary μ a⟩
-
-theorem blank_empty (D : Diagram) (μ : Law World) (i : ℕ) :
-    (D.blank μ).Alike D ∅ i := by
-  have hs : (D.blank μ).Signs D ∅ i := fun _ _ _ h => by simp only [blank,ite_eq_left h]
-  exact ⟨⟨hs,fun _ _ hx => hx.elim⟩,⟨fun _ hv hr h => (hs _ hv hr h).symm,fun _ _ hx => hx.elim⟩⟩
-
-theorem blank_viable (h : D.Viable ∅) (ν : Law World) (S : Set ℕ) :
-    (D.blank ν).Viable S := by
-  obtain ⟨μ,h⟩ := h
-  let Q := D.blank ν
-  have same : Obs.SameLaw ∅ μ ν := by
-    intro g hg
-    let r : World := ⟨(· < ·),Nat.lt_irrefl,lt_trans,Nat.lt_or_gt_of_ne⟩
-    have eq : g = fun _ => g r := funext fun _ => hg (fun _ hx => hx.elim)
-    rw [eq,μ.const,ν.const]
-  have trivialLaw : Q.Legal ∅ ν := h.copy (fun i => (D.blank_empty ν i).symm.weak) same
-  have low (a : Atom) (hs : ¬a.span ⊆ ∅) : ν.ev (Q.cost a) ≤ 0 := by
-    have eq : Q.cost a = signCost (ordinary ν a) a := by ext; simp only [Q,blank,cost,signCost,ite_eq_right hs]
-    rw [eq]
-    exact sign_ordinary _ _
-  have hp : Q.Paid S ν := by
-    intro a hv _ i
-    by_cases hs : a.span ⊆ ∅
-    · exact trivialLaw.1 a hv hs i
-    · exact Q.paid_of_before ((low a hs).trans (Q.before_nonneg _ 0)) i
-  refine ⟨ν,hp,?_⟩
-  intro i
-  apply Q.check hp
-  intro L A _ ne act hl
-  obtain ⟨a,ha⟩ := ne
-  obtain ⟨x,hx,_⟩ := act.1 a ha
-  exact (Q.not_large ((low a (fun h' => (h' hx).elim)).trans (Q.before_nonneg _ i))
-    (hl a ha)).elim
+theorem alike_empty (D E : Diagram) (n : ℕ) : D.Alike E ∅ n := by
+  have ht (F G : Diagram) : F.Trace G ∅ n := by
+    refine ⟨?_,fun _ _ hx => hx.elim⟩
+    intro a hv _ hs
+    obtain ⟨x,hx⟩ := Atom.supported hv
+    exact (hs hx).elim
+  exact ⟨ht D E,ht E D⟩
 
 end OrderLaws.Diagram
 end

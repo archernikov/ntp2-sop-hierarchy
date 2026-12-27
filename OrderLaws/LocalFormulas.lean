@@ -1,12 +1,14 @@
 module
 public import OrderLaws.Truth
+public import Mathlib.Basic.Finite.Sum
+public import Mathlib.Basic.Finite.Prod
 
 /-!
 # A uniform finite bound for each formula
 
 The witnesses in an existential step can be placed by the extension
 property using only a larger finite ball of the parameters. This gives
-a semantic form of quantifier elimination for formulas of the reduct.
+a uniform bound on the terms and relations needed in the expansion.
 -/
 @[expose] public section
 noncomputable section
@@ -14,17 +16,41 @@ namespace OrderLaws.Diagram
 open FirstOrder FirstOrder.Language
 variable {α β : Type} {n k : ℕ} {D E : Diagram}
 
-theorem Near.edge {S : Set ℕ} {x y : ℕ} (h : D.Near E 1 S) (hx : x ∈ S) (hy : y ∈ S) :
-    D.R x y ↔ E.R x y := by
-  apply h.signs 0 (by decide) (Atom.atPair x y) edge_valid rfl
-  rw [Atom.pair_span]
-  exact (Set.insert_subset hx (Set.singleton_subset_iff.mpr hy)).trans (D.into_ball _ _)
+/-- Every term in this language is a word in one free variable. -/
+theorem term_word (t : LStar.Term α) :
+    ∃ k a w, w ∈ words k k ∧ ∀ (D : Diagram) u, D.value u t = D.eval (u a) w := by
+  induction t with
+  | var x => exact ⟨0,x,[],empty_word 0 0,fun _ _ => rfl⟩
+  | func f ts ih =>
+    change Unary _ at f
+    cases f with
+    | op b =>
+      obtain ⟨k,x,w,hw,he⟩ := ih 0
+      refine ⟨k+b.1+1,x,b::w,cons_word (by omega) (words_mono (by omega) (by omega) hw),?_⟩
+      intro D u
+      exact congrArg (D.f b.1 b.2) (he D u)
 
-def LocalAt (φ : G.BoundedFormula α n) (k : ℕ) :=
+theorem term_bound (t : LStar.Term α) :
+    ∃ k, ∀ l ≥ k, ∀ (D E : Diagram) (u : α → ℕ) S, Set.range u ⊆ S → D.Near E l S →
+      E.value u t = D.value u t ∧ D.value u t ∈ D.ball l l S := by
+  obtain ⟨k,a,w,hw,he⟩ := term_word t
+  refine ⟨k,?_⟩
+  intro l hl D E u S hs h
+  rw [he,he]
+  exact ⟨h.terms _ (hs ⟨a,rfl⟩) _ (words_mono hl hl hw),
+    _,hs ⟨a,rfl⟩,_,words_mono hl hl hw,rfl⟩
+
+theorem ranges (u : α → ℕ) (v : β → ℕ) :
+    Set.range (Sum.elim u v) ⊆ Set.range u ∪ Set.range v := by
+  rintro _ (⟨a|b,rfl⟩)
+  · exact Or.inl ⟨a,rfl⟩
+  · exact Or.inr ⟨b,rfl⟩
+
+def LocalAt (φ : LStar.BoundedFormula α n) (k : ℕ) :=
   ∀ (D E : Diagram), D.Rich → E.Rich → ∀ u v,
     D.Near E k (Set.range u ∪ Set.range v) → (D.sat φ u v ↔ E.sat φ u v)
 
-theorem all_forward [Finite α] {φ : G.BoundedFormula α (n+1)}
+theorem all_forward [Finite α] {φ : LStar.BoundedFormula α (n+1)}
     (h : LocalAt φ k) (hd : D.Rich) (he : E.Rich)
     {u : α → ℕ} {v : Fin n → ℕ}
     (a : D.Near E (extensionSize k (Nat.card α + n)+1) (Set.range u ∪ Set.range v))
@@ -47,27 +73,34 @@ theorem all_forward [Finite α] {φ : G.BoundedFormula α (n+1)}
   rw [sat_pull, Fin.comp_snoc,eu,ev]
   exact ht _
 
-theorem local_bounded [Finite α] (φ : G.BoundedFormula α n) :
+theorem local_bounded [Finite α] (φ : LStar.BoundedFormula α n) :
     ∃ k, LocalAt φ k := by
   induction φ with
   | falsum => exact ⟨0,fun _ _ _ _ _ _ _ => Iff.rfl⟩
   | equal t s =>
-    obtain ⟨_,rfl⟩ := variable_term t
-    obtain ⟨_,rfl⟩ := variable_term s
-    exact ⟨0,fun _ _ _ _ _ _ _ => Iff.rfl⟩
-  | rel r ts =>
-    change Symbol _ at r
-    cases r
-    obtain ⟨x,hx⟩ := variable_term (ts 0)
-    obtain ⟨y,hy⟩ := variable_term (ts 1)
-    refine ⟨1,?_⟩
+    obtain ⟨i,hi⟩ := term_bound t
+    obtain ⟨j,hj⟩ := term_bound s
+    refine ⟨max i j,?_⟩
     intro D E _ _ u v h
-    rw [sat_rel _ _ _ _ hx hy,sat_rel _ _ _ _ hx hy]
-    have mem (a) : Sum.elim u v a ∈ Set.range u ∪ Set.range v := by
-      cases a with
-      | inl b => exact Or.inl ⟨b,rfl⟩
-      | inr b => exact Or.inr ⟨b,rfl⟩
-    exact h.edge (mem x) (mem y)
+    rw [sat_equal,sat_equal,(hi _ (le_max_left ..) D E _ _ (ranges u v) h).1,
+      (hj _ (le_max_right ..) D E _ _ (ranges u v) h).1]
+  | rel r ts =>
+    change Predicate _ at r
+    cases r with
+    | tag t hv =>
+      choose k hk using fun i => term_bound (ts i)
+      obtain ⟨m,hm⟩ := (Set.finite_range k).bddAbove
+      refine ⟨m+t.level+1,?_⟩
+      intro D E _ _ u v h
+      have ht (i) := hk i _ (show k i ≤ m+t.level+1 by
+        have : k i ≤ m := hm ⟨i,rfl⟩
+        omega) D E _ _ (ranges u v) h
+      have e : (fun j => E.value (Sum.elim u v) (ts j)) =
+          (fun j => D.value (Sum.elim u v) (ts j)) := funext fun j => (ht j).1
+      rw [sat_rel,sat_rel,e]
+      apply h.signs t.level (by omega) _ hv rfl
+      rintro _ ⟨j,rfl⟩
+      exact (ht j).2
   | imp φ ψ hf hg =>
     obtain ⟨i,hi⟩ := hf
     obtain ⟨j,hj⟩ := hg
@@ -80,11 +113,11 @@ theorem local_bounded [Finite α] (φ : G.BoundedFormula α n) :
     exact ⟨extensionSize k (Nat.card α + m)+1,fun _ _ hd he _ _ a =>
       ⟨all_forward h he hd a.symm,all_forward h hd he a⟩⟩
 
-def Detects (φ : G.Formula (α ⊕ β)) (k : ℕ) :=
+def Detects (φ : LStar.Formula (α ⊕ β)) (k : ℕ) :=
   ∀ (D E : Diagram), D.Rich → E.Rich → ∀ x y,
-    D.Near E k (Set.range x ∪ Set.range y) → (D.holds φ x y ↔ E.holds φ x y)
+    D.Near E k (Set.range x ∪ Set.range y) → (D.instanceOf φ x y ↔ E.instanceOf φ x y)
 
-theorem detects [Finite α] [Finite β] (φ : G.Formula (α ⊕ β)) :
+theorem detects [Finite α] [Finite β] (φ : LStar.Formula (α ⊕ β)) :
     ∃ k, Detects φ k := by
   obtain ⟨k,h⟩ := local_bounded φ
   refine ⟨k,?_⟩
@@ -98,7 +131,7 @@ theorem detects [Finite α] [Finite β] (φ : G.Formula (α ⊕ β)) :
     · exact Fin.elim0 i
   have eq := h D E hd he _ _ (a.mono le_rfl sub)
   unfold sat at eq
-  unfold holds truth Formula.Realize
+  unfold instanceOf truth Formula.Realize
   convert eq using 2
 
 end OrderLaws.Diagram

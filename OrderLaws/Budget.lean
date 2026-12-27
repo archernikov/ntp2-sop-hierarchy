@@ -23,11 +23,11 @@ def covers (n : ℕ) (a : Atom) :=
   ∃ x ∈ a.span, ∀ y ∈ a.span, x ≠ y → D.names n x y
 
 def credit (a : Atom) (i : ℕ) :=
-  if a.rank < i ∧ D.covers i a then funds i else 0
+  if a.rank < i ∧ D.covers i a then funds i - funds (i+1) else 0
 
 def before (a : Atom) (n : ℕ) := ∑ i ∈ Finset.range n, D.credit a i
 
-def limitAt (a : Atom) (n : ℕ) := D.before a n + 2 * funds n
+def limitAt (a : Atom) (n : ℕ) := D.before a n + funds n
 
 def cost (a : Atom) (o : World) := if D.yes a then a.pay o else -a.pay o
 
@@ -64,14 +64,14 @@ theorem loc_delta (a : Atom) (n : ℕ) : Obs.Local a.span (D.delta a n) :=
 theorem credit_nonneg (a : Atom) (i : ℕ) : 0 ≤ D.credit a i := by
   unfold credit
   split
-  · exact (funds_pos i).le
+  · exact sub_nonneg.mpr (funds_anti (Nat.le_succ _))
   · exact le_rfl
 
-theorem credit_le (a : Atom) (i : ℕ) : D.credit a i ≤ funds i := by
+theorem credit_le (a : Atom) (i : ℕ) : D.credit a i ≤ funds i - funds (i+1) := by
   unfold credit
   split
   · exact le_rfl
-  · exact (funds_pos i).le
+  · exact sub_nonneg.mpr (funds_anti (Nat.le_succ _))
 
 theorem before_next (a : Atom) (i : ℕ) :
     D.before a (i+1) = D.before a i + D.credit a i :=
@@ -97,28 +97,24 @@ theorem limit_anti (a : Atom) : Antitone (D.limitAt a) := by
   intro n
   unfold limitAt
   rw [before_next]
-  linarith [D.credit_le a n, funds_next n, funds_pos n]
+  linarith [D.credit_le a n]
 
-theorem limit_le (a : Atom) (i : ℕ) : D.limitAt a i ≤ 1/50 := by
+theorem limit_le (a : Atom) (i : ℕ) : D.limitAt a i ≤ 1/100 := by
   apply (D.limit_anti a (Nat.zero_le i)).trans
   rw [limitAt, D.before_zero (by omega)]
-  change 0 + 2 * ((1:ℝ)/100) ≤ _
+  change 0 + ((1:ℝ)/100) ≤ _
   norm_num
 
-theorem before_le (a : Atom) (i : ℕ) : D.before a i ≤ 1/50 := by
-  have h := D.limit_le a i
-  unfold limitAt at h
-  linarith [funds_pos i]
-
-theorem delta_bd (a : Atom) (n : ℕ) (o : World) : |D.delta a n o| ≤ 2 := by
-  unfold delta
-  obtain ⟨l,r⟩ := abs_le.mp (D.cost_bd a o)
-  apply abs_le.mpr
-  constructor <;> linarith [D.before_le a n,D.before_nonneg a n]
-
-theorem delta_osc (a : Atom) (n : ℕ) (o r : World) : D.delta a n o ≤ D.delta a n r + 2 := by
-  unfold delta
-  linarith [(abs_le.mp (D.cost_bd a o)).2,(abs_le.mp (D.cost_bd a r)).1]
+theorem delta_osc (a : Atom) (n : ℕ) (μ ν : Law World) :
+    μ.ev (D.delta a n) ≤ ν.ev (D.delta a n) + 1 := by
+  apply μ.le_of_forall
+  intro o
+  rw [← sub_le_iff_le_add]
+  apply ν.ge_of_forall
+  intro r
+  unfold delta cost Atom.pay
+  split <;> linarith [a.tag.osc (a.pattern o) (a.pattern r),
+    a.tag.osc (a.pattern r) (a.pattern o)]
 
 theorem paid_of_before (h : μ.ev (D.cost a) ≤ D.before a n) (i : ℕ) :
     μ.ev (D.cost a) ≤ D.limitAt a i := by
@@ -129,9 +125,9 @@ theorem paid_of_before (h : μ.ev (D.cost a) ≤ D.before a n) (i : ℕ) :
   · exact (h.trans (D.before_mono a hi)).trans (b i)
 
 theorem pay_covered (hr : a.rank < n) (hc : D.covers n a)
-    (h : μ.ev (D.cost a) ≤ D.before a n + funds n) :
+    (h : μ.ev (D.cost a) ≤ D.before a n + funds n - funds (n+1)) :
     μ.ev (D.cost a) ≤ D.before a (n+1) := by
-  simpa only [before_next,credit,hr,hc,and_self,ite_true] using h
+  rwa [before_next,credit,ite_eq_left ⟨hr,hc⟩,← add_sub_assoc]
 
 theorem not_large (h : μ.ev (D.cost a) ≤ D.before a n) : ¬D.Large μ n a := by
   rw [Large,ev_delta]
@@ -142,22 +138,14 @@ theorem small_later (h : μ.ev (D.cost a) ≤ D.before a n) {j : ℕ}
   D.not_large (h.trans (D.before_mono a hj))
 
 theorem excess (hp : D.Paid S μ) (ha : a.valid) (hs : a.span ⊆ S) (n : ℕ) :
-    μ.ev (D.delta a n) ≤ D.credit a n + 2 * funds (n+1) := by
+    μ.ev (D.delta a n) ≤ D.credit a n + funds (n+1) := by
   have h := hp a ha hs (n+1)
   rw [limitAt,before_next] at h
   rw [ev_delta]
   linarith
 
-theorem large_cover (hp : D.Paid S μ) (ha : a.valid) (hs : a.span ⊆ S)
-    (hl : D.Large μ n a) : D.covers n a := by
-  by_contra h
-  have b := D.excess hp ha hs n
-  simp only [credit,h,and_false,ite_false] at b
-  unfold Large at hl
-  linarith [funds_next n, funds_pos n]
-
 theorem label_bound (hp : D.Paid S μ) (ha : a.valid) (hs : a.span ⊆ S) :
-    μ.ev (D.cost a) ≤ 2 * funds (a.rank+1) := by
+    μ.ev (D.cost a) ≤ funds (a.rank+1) := by
   have h := hp a ha hs (a.rank+1)
   rwa [limitAt,before_zero _ le_rfl,zero_add] at h
 

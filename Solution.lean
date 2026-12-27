@@ -44,7 +44,8 @@ theorem strong_collapse (T : L.Theory) (h : ¬ Inp T) : ¬ TP T ↔ ¬ SOP T := 
   exact h (unary_inp_of_ntp2_nsop T nt ns ht).inp
 
 /-- A countable oriented graph whose theory is NSOP, NTP₂ and nonsimple.
-The forward chain is indexed by the rationals. The theory has every finite SOPₙ and a unary inp-pattern of depth ω. -/
+The forward chain is indexed by the rationals. The theory has every finite SOPₙ
+and a unary inp-pattern of depth ω. -/
 theorem graph_counterexample :
     ∃ R : ℕ → ℕ → Prop,
       (∀ a b, R a b → ¬ R b a) ∧
@@ -54,11 +55,8 @@ theorem graph_counterexample :
       ¬ TP₂ (graphTheory R) ∧ TP (graphTheory R) ∧
       (∀ n : ℕ, 1 ≤ n → SOPn (graphTheory R) n) ∧
       UnaryInp (graphTheory R) := by
-  obtain ⟨R, asymm, tri, chain, cp, ns, nt, tp, _⟩ := graph_with_explicit_levels
-  refine ⟨R, asymm, tri, chain, cp, ns, nt, tp, ?_, unary_inp_of_ntp2_nsop _ nt ns tp⟩
-  intro n hn
-  by_contra h
-  exact (simple_iff_nsopn _ nt n hn).mpr h tp
+  obtain ⟨R, _, asymm, tri, _, _, chain, cp, ns, nt, tp, e, p⟩ := graph_with_witnesses
+  exact ⟨R, asymm, tri, chain, cp, ns, nt, tp, e.levels, p.unary⟩
 
 /-- Ordinary NSOP and NTP₂ together do not imply simplicity. -/
 theorem nsop_ntp2_not_simple :

@@ -1,7 +1,14 @@
 module
 public import OrderLaws.Orders
+public import Mathlib.Algebra.BigOperators.Pi
 
-/-! # Coupling over a common finite marginal -/
+/-!
+# Conditional probability on a finite partition
+
+Here a law is a positive unital functional on all functions, so that
+conditioning and integration can be defined without a measurable space.
+-/
+
 @[expose] public section
 noncomputable section
 namespace OrderLaws
@@ -78,87 +85,117 @@ theorem parts [Fintype K] (f : Ω → ℝ) : ∑ k, μ.part q k f = μ.ev f := b
   ext x
   simp [Finset.sum_apply]
 
-theorem mass_cancel (k : K) (f : Ω → ℝ) :
-    (μ.mass q k)⁻¹ * (μ.mass q k * μ.part q k f) = μ.part q k f := by
-  by_cases hn : μ.mass q k = 0
-  · rw [zero_mass (μ.part q k) (μ.part_mono q k) hn f, mul_zero, mul_zero]
-  · rw [← mul_assoc, inv_mul_cancel₀ hn,one_mul]
+def cond (k : K) (x : Ω) : Law Ω :=
+  if h : μ.mass q k = 0 then pure x else
+  { ev := (μ.mass q k)⁻¹ • μ.part q k
+    mono := fun _ _ e => mul_le_mul_of_nonneg_left (μ.part_mono q k e)
+      (inv_nonneg.mpr (μ.mass_nonneg q k))
+    const := by
+      intro a
+      simp only [LinearMap.smul_apply, smul_eq_mul, part_const]
+      rw [mul_comm a, ← mul_assoc, inv_mul_cancel₀ h, one_mul] }
 
-variable (ν : Law Ω) (combine : Ω → Ω → Ω) [Fintype K]
+theorem cond_congr {k : K} {x : Ω} (hx : q x = k) {f g : Ω → ℝ}
+    (h : ∀ y, q y = k → f y = g y) :
+    (μ.cond q k x).ev f = (μ.cond q k x).ev g := by
+  unfold cond
+  split
+  · exact h _ hx
+  · simp only [LinearMap.smul_apply, μ.part_congr q h]
 
-def joined : (Ω → ℝ) →ₗ[ℝ] ℝ where
-  toFun f := ∑ k, (μ.mass q k)⁻¹ *
-    μ.part q k (fun a => ν.part q k (fun b => f (combine a b)))
-  map_add' f g := by
-    rw [← Finset.sum_add_distrib]
-    apply Finset.sum_congr rfl
-    intro k _
-    rw [← mul_add, ← map_add]
-    congr 2
-    ext a
-    simp only [Pi.add_apply]
-    rw [← map_add]
-    rfl
-  map_smul' t f := by
-    simp only [RingHom.id_apply,smul_eq_mul,Finset.mul_sum]
-    apply Finset.sum_congr rfl
-    intro k _
-    rw [mul_left_comm]
+theorem weighted_cond (k : K) (x : Ω) (f : Ω → ℝ) :
+    μ.mass q k * (μ.cond q k x).ev f = μ.part q k f := by
+  unfold cond
+  split
+  next h => rw [h, zero_mul, zero_mass _ (μ.part_mono q k) h f]
+  next h =>
+    simp only [LinearMap.smul_apply, smul_eq_mul]
+    rw [← mul_assoc, mul_inv_cancel₀ h, one_mul]
+
+def bind (F : Ω → Law Ω) : Law Ω where
+  ev :=
+    { toFun := fun f => μ.ev fun x => (F x).ev f
+      map_add' := by
+        intro f g
+        rw [← map_add]
+        congr 1
+        ext x
+        simp
+      map_smul' := by
+        intro t f
+        rw [RingHom.id_apply, ← map_smul]
+        congr 1
+        ext x
+        simp }
+  mono := fun _ _ h => μ.mono (fun x => (F x).mono h)
+  const a := by
+    change μ.ev (fun x => (F x).ev (fun _ => a)) = _
+    simp only [Law.const]
+
+theorem bind_ev (F : Ω → Law Ω) (f : Ω → ℝ) :
+    (μ.bind F).ev f = μ.ev (fun x => (F x).ev f) := rfl
+
+variable (ν : Law Ω) (join : Ω → Ω → Ω)
+
+def transport : Law Ω :=
+  μ.bind fun x => (ν.cond q (q x) x).map (join x)
+
+theorem transport_left (f : Ω → ℝ)
+    (h : ∀ x y, q x = q y → f (join x y) = f x) :
+    (μ.transport q ν join).ev f = μ.ev f := by
+  rw [transport, bind_ev]
+  congr 1
+  ext x
+  rw [map_ev, ν.cond_congr q (x := x) rfl (g := fun _ => f x)
+    (fun y hy => h x y hy.symm), Law.const]
+
+theorem transport_right [Fintype K] {ε : ℝ}
+    (hm : ∀ k, |μ.mass q k - ν.mass q k| ≤ ε)
+    (f : Ω → ℝ) (hf : ∀ x, |f x| ≤ 1)
+    (h : ∀ x y, q x = q y → f (join x y) = f y) :
+    (μ.transport q ν join).ev f ≤ ν.ev f + Fintype.card K * ε := by
+  let g (x : Ω) := (ν.cond q (q x) x).ev f
+  have e : (μ.transport q ν join).ev f = μ.ev g := by
+    rw [transport, bind_ev]
     congr 1
-    rw [← smul_eq_mul, ← map_smul]
-    congr 1
-    ext a
-    rw [Pi.smul_apply, ← map_smul]
-    rfl
-
-theorem joined_mono : Monotone (μ.joined q ν combine) := by
-  intro f g h
-  apply Finset.sum_le_sum
+    ext x
+    exact ν.cond_congr q (x := x) rfl (f := fun y => f (join x y))
+      (fun y hy => h x y hy.symm)
+  rw [e, ← μ.parts q, ← ν.parts q, ← card_univ, ← nsmul_eq_mul, ← sum_const,
+    ← sum_add_distrib]
+  apply sum_le_sum
   intro k _
-  apply mul_le_mul_of_nonneg_left _ (inv_nonneg.mpr (μ.mass_nonneg q k))
-  apply μ.part_mono q k
-  intro a
-  apply ν.part_mono q k
-  exact fun b => h (combine a b)
-
-theorem joined_left (hm : μ.mass q = ν.mass q) (f : Ω → ℝ)
-    (h : ∀ a b, q a = q b → f (combine a b) = f a) :
-    μ.joined q ν combine f = μ.ev f := by
-  calc
-    _ = ∑ k, μ.part q k f := by
-      apply Finset.sum_congr rfl
-      intro k _
-      have eq : μ.part q k (fun a => ν.part q k (fun b => f (combine a b))) =
-          μ.mass q k * μ.part q k f := by
-        rw [← smul_eq_mul,← map_smul]
-        apply μ.part_congr
-        intro a ha
-        rw [ν.part_congr q (k := k) (g := fun _ => f a)
-          (fun b hb => h a b (ha.trans hb.symm)), ν.part_const, hm]
-        simp [mul_comm]
-      rw [eq,μ.mass_cancel]
-    _ = _ := μ.parts q f
-
-theorem joined_right (hm : μ.mass q = ν.mass q) (f : Ω → ℝ)
-    (h : ∀ a b, q a = q b → f (combine a b) = f b) :
-    μ.joined q ν combine f = ν.ev f := by
-  calc
-    _ = ∑ k, ν.part q k f := by
-      apply Finset.sum_congr rfl
-      intro k _
-      have eq : μ.part q k (fun a => ν.part q k (fun b => f (combine a b))) =
-          μ.mass q k * ν.part q k f := by
-        rw [mul_comm, ← μ.part_const]
-        apply μ.part_congr
-        intro a ha
-        exact ν.part_congr q (fun b hb => h a b (ha.trans hb.symm))
-      rw [eq,hm,ν.mass_cancel]
-    _ = _ := ν.parts q f
-
-def coupling (hm : μ.mass q = ν.mass q) : Law Ω where
-  ev := μ.joined q ν combine
-  mono := μ.joined_mono q ν combine
-  const a := (μ.joined_left q ν combine hm (fun _ => a) (fun _ _ _ => rfl)).trans (μ.const a)
+  by_cases hz : ν.mass q k = 0
+  · have bg : μ.part q k g ≤ μ.part q k (fun _ => 1) :=
+      μ.part_mono q k (fun x => (abs_le.mp ((ν.cond q (q x) x).abs_ev_le hf)).2)
+    have eq := zero_mass _ (ν.part_mono q k) hz f
+    have l := (abs_le.mp (hm k)).2
+    rw [hz,sub_zero] at l
+    rw [eq,zero_add]
+    exact bg.trans l
+  · let c := (ν.mass q k)⁻¹ * ν.part q k f
+    have eq : μ.part q k g = c * μ.mass q k := by
+      rw [← μ.part_const]
+      apply μ.part_congr
+      intro x hx
+      unfold g
+      rw [hx,cond,dite_eq_right hz]
+      rfl
+    have pos := lt_of_le_of_ne (ν.mass_nonneg q k) (Ne.symm hz)
+    have b : |c| ≤ 1 := by
+      have up := ν.part_mono q k (show f ≤ fun _ => 1 from fun x => (abs_le.mp (hf x)).2)
+      have lo := ν.part_mono q k (show (fun _ => -1) ≤ f from fun x => (abs_le.mp (hf x)).1)
+      rw [part_const] at up lo
+      rw [show c = ν.part q k f / ν.mass q k by rw [div_eq_inv_mul],abs_le]
+      exact ⟨(le_div_iff₀ pos).mpr lo,(div_le_iff₀ pos).mpr up⟩
+    have l : |c * (μ.mass q k - ν.mass q k)| ≤ ε := by
+      rw [abs_mul]
+      exact (mul_le_mul b (hm k) (abs_nonneg _) zero_le_one).trans_eq (one_mul _)
+    have eq' : c * ν.mass q k = ν.part q k f := by
+      unfold c
+      rw [mul_right_comm, inv_mul_cancel₀ hz, one_mul]
+    rw [eq, ← eq']
+    linarith [(abs_le.mp l).2]
 
 end Law
 end OrderLaws

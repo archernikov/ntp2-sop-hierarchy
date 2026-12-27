@@ -11,14 +11,17 @@ def ArrayPattern {X Y : Type} (R : X → Y → Prop) (k : ℕ) {b N : ℕ}
   (∀ i, ∀ g : Fin k → Fin N, StrictMono g → ¬∃ x, ∀ j, R x (d i (g j))) ∧
   ∀ f : Fin b → Fin N, ∃ x, ∀ i, R x (d i (f i))
 
-theorem finite_arrays {D : Diagram} (h : TP₂ D.theory) :
-    ∃ (α β : Type) (_ : Finite α) (_ : Finite β) (φ : G.Formula (α ⊕ β)) (k : ℕ),
-      2 ≤ k ∧ ∀ b N, ∃ d : Fin b → Fin N → β → ℕ, ArrayPattern (D.holds φ) k d := by
+theorem finite_arrays {D : Diagram} {L : FirstOrder.Language.{0,0}}
+    [L.Structure ℕ] (read : D.Interprets L) (h : TP₂ (L.completeTheory ℕ)) :
+    ∃ (α β : Type) (_ : Finite α) (_ : Finite β) (φ : LStar.Formula (α ⊕ β)) (k : ℕ),
+      2 ≤ k ∧ ∀ b N, ∃ d : Fin b → Fin N → β → ℕ, ArrayPattern (D.instanceOf φ) k d := by
   obtain ⟨M,α,β,fa,fb,φ,d,k,hk,bad,good⟩ := h
-  refine ⟨α,β,fa,fb,φ,k,hk,?_⟩
+  obtain ⟨ψ,e⟩ := read φ
+  refine ⟨α,β,fa,fb,ψ,k,hk,?_⟩
+  rw [e]
   intro b N
   let y (u : Fin b × Fin N) := d u.1 u.2
-  obtain ⟨v,hv⟩ := transfer D M φ y
+  obtain ⟨v,hv⟩ := transfer M φ y
   refine ⟨fun i j => v (i,j),?_,?_⟩
   · rintro i g hg ⟨a,ha⟩
     obtain ⟨x,hx⟩ := same_patterns hv a

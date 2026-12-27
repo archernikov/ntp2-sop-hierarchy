@@ -18,16 +18,16 @@ open scoped Classical
 
 variable {D : Diagram} {α β : Type} [Finite α] [Finite β] {k n : ℕ}
 
-theorem no_arrays (hd : D.Rich) {φ : G.Formula (α ⊕ β)} (h : Detects φ k)
+theorem no_arrays (hd : D.Rich) {φ : LStar.Formula (α ⊕ β)} (h : Detects φ k)
     (l : ℕ) (hl : 2 ≤ l) (hk : k ≤ n) (hn : 0 < n)
     (size : Nat.card (Slots α k) + Nat.card (Fin l) * Nat.card (Slots β k) ≤ n) :
-    ∃ b N, ∀ d : Fin b → Fin N → β → ℕ, ¬ArrayPattern (D.holds φ) l d := by
+    ∃ b N, ∀ d : Fin b → Fin N → β → ℕ, ¬ArrayPattern (D.instanceOf φ) l d := by
   let I := Slots α k
   let J := Slots β k
   let ε := funds n/16
   have he : 0 < ε := by unfold ε; linarith [funds_pos n]
   have he' : ε ≤ 1 := by
-    have hu : funds n ≤ 1/100 := (supply n).small
+    have hu : funds n ≤ 1/100 := funds_small n
     unfold ε
     linarith
   obtain ⟨r,_,good⟩ := close_row_size I J n ε he he'
@@ -70,15 +70,24 @@ theorem no_arrays (hd : D.Rich) {φ : G.Formula (α ⊕ β)} (h : Detects φ k)
     (leg.restrict sr) (hp a i) near
   exact ar.1 i (e i) (mono i) ⟨w,hw⟩
 
-theorem Diagram.Rich.ntp₂ (hd : D.Rich) : ¬TP₂ D.theory := by
+theorem Diagram.Rich.ntp₂_of_interprets (hd : D.Rich) {L : FirstOrder.Language.{0,0}}
+    [L.Structure ℕ] (read : D.Interprets L) : ¬TP₂ (L.completeTheory ℕ) := by
   intro h
-  obtain ⟨α,β,fa,fb,φ,l,hl,arr⟩ := finite_arrays h
+  obtain ⟨α,β,fa,fb,φ,l,hl,arr⟩ := finite_arrays read h
   obtain ⟨k,hk⟩ := detects φ
   let n := k + (Nat.card (Slots α k) + Nat.card (Fin l) * Nat.card (Slots β k)) + 1
   obtain ⟨b,N,hb⟩ := no_arrays (n := n) hd hk l hl
     (by unfold n; omega) (by unfold n; omega) (by unfold n; omega)
   obtain ⟨d,ha⟩ := arr b N
   exact hb d ha
+
+theorem Diagram.Rich.ntp₂ (hd : D.Rich) : ¬TP₂ D.theory :=
+  letI := D.graph
+  hd.ntp₂_of_interprets D.interprets_graph
+
+theorem Diagram.Rich.star_ntp₂ (hd : D.Rich) : ¬TP₂ D.starTheory :=
+  letI := D.expansion
+  hd.ntp₂_of_interprets D.interprets_star
 
 end OrderLaws
 end

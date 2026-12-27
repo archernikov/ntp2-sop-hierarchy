@@ -5,9 +5,8 @@ public import OrderLaws.LocalFormulas
 # Finite margins suffice for extension
 
 The quantity at level n+1 bounds all earlier levels as well. This module
-uses the fact that an active list of old *light* atoms never has to be
-checked. In particular a light mixed atom needs no source of credit in
-a finite template.
+combines the two internal distributions with prescribed truth values
+on mixed tuples and applies the amalgamation lemma at each level.
 -/
 @[expose] public section
 noncomputable section
@@ -45,7 +44,7 @@ theorem partial_funded (hb : D.Partial B n μ) (hc : D.Partial C n μ)
     (hi : i ≤ n)
     (old : ∀ a ∈ pool (B ∪ C) i, Mixed a B C → ¬D.Large μ i a)
     (fresh : ∀ a : Atom, a.valid → a.rank = i → a.span ⊆ B ∪ C → Mixed a B C →
-      μ.ev (D.cost a) ≤ 2 * funds (i+1)) : D.Funded (B ∪ C) μ i := by
+      μ.ev (D.cost a) ≤ funds (i+1)) : D.Funded (B ∪ C) μ i := by
   constructor
   · intro a ha hl
     have h : μ.ev (D.cost a) ≤ D.limitAt a (i+1) := by
@@ -59,7 +58,7 @@ theorem partial_funded (hb : D.Partial B n μ) (hc : D.Partial C n μ)
     linarith
   · intro a hv hr hs
     have short (h : μ.ev (D.cost a) ≤ D.limitAt a (i+1)) :
-        μ.ev (D.cost a) ≤ 2 * funds (i+1) := by
+        μ.ev (D.cost a) ≤ funds (i+1) := by
       rwa [limitAt,D.before_zero (by omega),zero_add] at h
     by_cases h₁ : a.span ⊆ B
     · exact short (hb.limit hv hr.le hi h₁)

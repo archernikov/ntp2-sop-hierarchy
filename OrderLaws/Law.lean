@@ -1,6 +1,14 @@
 module
-public import OrderLaws.Net
-public import OrderLaws.Layer
+public import Mathlib.Algebra.Module.Equiv.Basic
+public import Mathlib.Algebra.Module.Pi
+public import Mathlib.Algebra.Order.BigOperators.Group.Finset
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
+public import Mathlib.Tactic.FieldSimp
+public import Mathlib.Tactic.Linarith
+public import Mathlib.Tactic.NormNum
+public import Mathlib.Tactic.Positivity
+public import Mathlib.Tactic.Ring
+public import Mathlib.Tactic.Push
 
 /-!
 # Laws and restrictions
@@ -20,7 +28,7 @@ structure Law (Ω : Type) where
   const : ∀ a : ℝ, ev (fun _ => a) = a
 
 namespace Law
-variable {Ω Ψ I : Type} (μ : Law Ω)
+variable {Ω Ψ : Type} (μ : Law Ω)
 
 def pure (x : Ω) : Law Ω where
   ev := LinearMap.proj x
@@ -62,27 +70,10 @@ theorem abs_ev_le {f : Ω → ℝ} {t : ℝ} (hf : ∀ ω, |f ω| ≤ t) :
   abs_le.mpr ⟨μ.ge_of_forall fun ω => (abs_le.mp (hf ω)).1,
     μ.le_of_forall fun ω => (abs_le.mp (hf ω)).2⟩
 
-theorem ev_avg [Fintype I] (w : I → ℝ) (f : I → Ω → ℝ) :
-    μ.ev (fun ω => avg w (fun i => f i ω)) = avg w (fun i => μ.ev (f i)) := by
-  have eq : (fun ω => avg w (fun i => f i ω)) = ∑ i, w i • f i := by
-    ext ω
-    simp [avg,Finset.sum_apply]
-  rw [eq, map_sum]
-  simp [avg]
-
 theorem ev_shift (f : Ω → ℝ) (c : ℝ) :
     μ.ev (fun ω => f ω - c) = μ.ev f - c := by
   change μ.ev (f - fun _ => c) = _
   rw [map_sub, μ.const]
-
-theorem ev_test (f : Ω → ℝ) (c : ℝ) :
-    μ.ev (fun ω => (f ω - c)/4) = (μ.ev f - c)/4 := by
-  have eq : (fun ω => (f ω - c)/4) = (4:ℝ)⁻¹ • (fun ω => f ω - c) := by
-    ext ω
-    simp only [Pi.smul_apply, smul_eq_mul]
-    ring
-  rw [eq,map_smul,smul_eq_mul, μ.ev_shift]
-  ring
 
 theorem ev_neg (f : Ω → ℝ) : μ.ev (fun ω => -f ω) = -μ.ev f :=
   map_neg μ.ev f

@@ -87,20 +87,20 @@ namespace Diagram
 def paint (D : Diagram) (B C : Set ℕ) (q : Atom → Prop) : Diagram :=
   ⟨D.f,fun a => if Mixed a B C then q a else D.yes a⟩
 
-def color (D : Diagram) (k : ℕ) (φ : G.Formula (α ⊕ β)) (x : α → ℕ) (y : β → ℕ) :=
-  ∃ E : Diagram, E.Rich ∧ D.Near E k (Set.range x ∪ Set.range y) ∧ E.holds φ x y
+def color (D : Diagram) (k : ℕ) (φ : LStar.Formula (α ⊕ β)) (x : α → ℕ) (y : β → ℕ) :=
+  ∃ E : Diagram, E.Rich ∧ D.Near E k (Set.range x ∪ Set.range y) ∧ E.instanceOf φ x y
 
-theorem color_iff {φ : G.Formula (α ⊕ β)} (h : Detects φ k) (he : E.Rich)
+theorem color_iff {φ : LStar.Formula (α ⊕ β)} (h : Detects φ k) (he : E.Rich)
     (hn : D.Near E k (Set.range x ∪ Set.range y)) :
-    D.color k φ x y ↔ E.holds φ x y := by
+    D.color k φ x y ↔ E.instanceOf φ x y := by
   constructor
   · rintro ⟨F,hf,g,t⟩
     exact (h F E hf he _ _ (g.symm.trans hn)).mp t
   · exact fun t => ⟨E,he,hn,t⟩
 
-theorem own_color {φ : G.Formula (α ⊕ β)} (h : Detects φ k) (hd : D.Rich)
+theorem own_color {φ : LStar.Formula (α ⊕ β)} (h : Detects φ k) (hd : D.Rich)
     (B C : Set ℕ) (x : α → ℕ) (y : β → ℕ) :
-    (D.paint B C D.yes).color k φ x y ↔ D.holds φ x y := by
+    (D.paint B C D.yes).color k φ x y ↔ D.instanceOf φ x y := by
   have eq : D.paint B C D.yes = D := by cases D; simp [paint]
   rw [eq]
   exact color_iff h hd (Near.refl ..)

@@ -24,7 +24,8 @@ variable [L.Structure M]
 def literal (p : Prop) (φ : L.Formula I) : L.Formula I :=
   if p then φ else φ.not
 
-theorem literal_iff (p : Prop) (φ : L.Formula I) (x : I → M) :
+theorem literal_iff {N : Type*} [L.Structure N]
+    (p : Prop) (φ : L.Formula I) (x : I → N) :
     (literal p φ).Realize x ↔ (φ.Realize x ↔ p) := by
   by_cases h : p <;> simp [literal,h]
 
@@ -61,14 +62,12 @@ theorem table_iff (φ : L.Formula (α ⊕ β)) (q : (I → Prop) → Prop) :
 
 end Transfer
 
-theorem transfer (D : Diagram) (M : D.theory.ModelType.{0,0,0})
-    [Finite I] [Finite α] [Finite β] (φ : G.Formula (α ⊕ β)) (y : I → β → M) :
-    ∃ v : I → β → ℕ, ∀ s, Patterns (D.holds φ) v s ↔ Patterns (Holds φ) y s := by
-  let := D.graph
+theorem transfer [L.Structure ℕ] (M : (L.completeTheory ℕ).ModelType.{0,0,0})
+    [Finite I] [Finite α] [Finite β] (φ : L.Formula (α ⊕ β)) (y : I → β → M) :
+    ∃ v : I → β → ℕ, ∀ s, Patterns (Holds (M := ℕ) φ) v s ↔ Patterns (Holds φ) y s := by
   let q := Patterns (Holds φ) y
   have ht : M ⊨ Transfer.table φ q :=
     (Transfer.table_iff _ _).mpr ⟨fun p => y p.1 p.2,fun _ => Iff.rfl⟩
-  have hm : M ⊨ G.completeTheory ℕ := show M ⊨ D.theory from inferInstance
   have h := (realize_iff_of_model_completeTheory ℕ M (Transfer.table φ q)).mp ht
   obtain ⟨w,hw⟩ := (Transfer.table_iff _ _).mp h
   exact ⟨fun i b => w (i,b),hw⟩

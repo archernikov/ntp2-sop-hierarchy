@@ -19,10 +19,10 @@ theorem ordinary_valid (μ : Law World) (S : Set ℕ) :
   have low (a : Atom) : μ.ev (D.cost a) ≤ 0 := sign_ordinary μ a
   have hp : D.Paid S μ :=
     fun a _ _ => D.paid_of_before ((low a).trans (D.before_nonneg a 0))
-  refine ⟨hp,fun i => D.check hp ?_⟩
-  intro L A _ ne _ hl
-  obtain ⟨a,ha⟩ := ne
-  exact (D.not_large ((low a).trans (D.before_nonneg a i)) (hl a ha)).elim
+  refine ⟨hp,fun i => rule_of_le (D.funded hp i).fresh ?_⟩
+  intro a _
+  rw [ev_delta]
+  exact sub_nonpos.mpr ((low a).trans (D.before_nonneg _ i))
 
 structure Piece where
   S : Set ℕ
@@ -54,15 +54,15 @@ theorem Next.trans (h : U.Next V) (k : V.Next W) : U.Next W :=
 
 theorem enlarge (U : Piece) (hs : C.Finite) : ∃ V, Next U V ∧ C ⊆ V.S := by
   let Z := C \ U.S
-  let Q := U.D.blank (Law.pure natOrder)
+  let Q : Diagram := ⟨fun _ _ x => x,ordinary (Law.pure natOrder)⟩
   have r : Q.Request Z (U.S ∩ Z) Z.ncard := by
     rw [show U.S ∩ Z = ∅ from Set.inter_sdiff_self _ _]
     exact ⟨hs.sdiff,le_rfl,Set.empty_subset _,
-      fun i _ => (blank_viable (U.legal.restrict (Set.empty_subset _)) _ _).rule i,
+      fun i _ => (ordinary_valid (Law.pure natOrder) Z).2 i,
       fun _ _ _ hx => hx.elim⟩
   have same (i) (_ : i ≤ Z.ncard) : Q.Alike U.D (U.S ∩ Z) i := by
     rw [show U.S ∩ Z = ∅ from Set.inter_sdiff_self _ _]
-    exact blank_empty _ _ _
+    exact alike_empty _ _ _
   obtain ⟨E,he,cl,ok,_⟩ := extend r U.closed U.legal same
   refine ⟨⟨_,E,U.room.add r.finite,cl,ok⟩,⟨Set.subset_union_left,he⟩,?_⟩
   change C ⊆ U.S ∪ (C \ U.S)

@@ -16,24 +16,28 @@ def pathsFormula (m : ℕ) (x : α) (y : ℕ → α) : G.Formula α :=
     Formula.iInf fun i : Fin m => arrowFormula (Sum.inl x) (Sum.inr i) ⊓
       Formula.iInf fun j : Fin m => arrowFormula (Sum.inr i) (Sum.inl (y j)))
 
-theorem arrow_truth (D : Diagram) (x y : α) (v : α → ℕ) :
-    letI := D.graph
-    (arrowFormula x y).Realize v ↔ D.R (v x) (v y) := by
-  let := D.graph
-  unfold arrowFormula
-  rw [Formula.realize_rel]
-  rfl
+variable {M : Type} [G.Structure M]
 
-theorem paths_truth (D : Diagram) (m : ℕ) (x : α) (y : ℕ → α) (v : α → ℕ) :
-    letI := D.graph
-    (pathsFormula m x y).Realize v ↔ Paths D.R m (v x) (v ∘ y) := by
-  let := D.graph
+def link (a b : M) : Prop := Structure.RelMap (show G.Relations 2 from Symbol.arrow)
+  (fun i => if i.val = 0 then a else b)
+
+theorem arrow_eval (x y : α) (v : α → M) :
+    (arrowFormula x y).Realize v ↔ link (v x) (v y) := by
+  unfold arrowFormula link
+  rw [Formula.realize_rel,iff_eq_eq]
+  congr 1
+  ext i
+  simp only [Term.realize_var]
+  split <;> rfl
+
+theorem paths_eval (m : ℕ) (x : α) (y : ℕ → α) (v : α → M) :
+    (pathsFormula m x y).Realize v ↔ Paths link m (v x) (v ∘ y) := by
   unfold pathsFormula Paths
   rw [Formula.realize_iExs]
   apply exists_congr
   intro w
   simp only [Formula.realize_inf,Formula.realize_iInf,Formula.realize_not,
-    Formula.realize_equal,Term.realize_var,arrow_truth D,Sum.elim_inl,Sum.elim_inr,
+    Formula.realize_equal,Term.realize_var,arrow_eval,Sum.elim_inl,Sum.elim_inr,
     Function.comp_apply]
   apply and_congr_left'
   constructor
@@ -42,10 +46,20 @@ theorem paths_truth (D : Diagram) (m : ℕ) (x : α) (y : ℕ → α) (v : α �
     exact neq ⟨(a,b),ne⟩ hab
   · exact fun inj i eq => i.property (inj eq)
 
+theorem paths_truth (D : Diagram) (m : ℕ) (x : α) (y : ℕ → α) (v : α → ℕ) :
+    letI := D.graph
+    (pathsFormula m x y).Realize v ↔ Paths D.R m (v x) (v ∘ y) := by
+  let := D.graph
+  exact paths_eval _ _ _ _
+
 /-- The i-th formula has one object variable and a countably indexed list
 of parameters. It reads only the first width i entries. -/
 def levelFormula (i : ℕ) : G.Formula (Unit ⊕ ℕ) :=
   pathsFormula (width i) (.inl ()) Sum.inr
+
+theorem level_eval (i : ℕ) (x : Unit → M) (y : ℕ → M) :
+    SimplicityViaCuts.Holds (levelFormula i) x y ↔ Paths link (width i) (x ()) y :=
+  paths_eval (α := Unit ⊕ ℕ) (width i) (Sum.inl ()) Sum.inr (Sum.elim x y)
 
 theorem level_truth (D : Diagram) (i : ℕ) (x : Unit → ℕ) (y : ℕ → ℕ) :
     D.holds (levelFormula i) x y ↔ Level D.R i (x ()) y :=

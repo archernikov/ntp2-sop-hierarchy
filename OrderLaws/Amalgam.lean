@@ -1,111 +1,126 @@
 module
+public import OrderLaws.Marginals
+public import OrderLaws.Mixture
 
-public import OrderLaws.Layer
+/-!
+# Amalgamation of the inequalities at one level
 
-/-! # The asymmetric amalgamation argument -/
-
+For a set T meeting both sides outside their intersection, improve on
+C ∩ T fixing A ∪ B, then on B ∩ T fixing A. Mixing the two resulting
+laws with the original law gives the required strict margin on T.
+-/
 @[expose] public section
 noncomputable section
-namespace OrderLaws.Layer
-variable {V I W : Type} (D : Layer V I W)
+namespace OrderLaws.Diagram
+open scoped Classical
 
-private theorem smaller {K L : Finset I} {A : Set V} (h : K ⊂ L)
-    (ho : D.ok L) (hp : D.Permit D.names K A)
-    (pr : D.pass K A) (ne : K.Nonempty) :
-    D.Feasible K A (D.s.δ - gap D.s.δ (L.card - 1)) := by
-  have hle := (Finset.ssubset_def.mp h).1
-  have hsmall := Finset.card_lt_card h
-  have f := D.sound (D.hered hle ho) ne hp pr
-  exact D.toFrame.feasible_mono f (sub_le_sub_left (gap_anti D.s.pos D.s.small
-    (show K.card ≤ L.card - 1 by omega)) D.s.δ)
+variable {S A B C T : Set ℕ} {n : ℕ} {μ : Law World}
+variable {D : Diagram}
 
-/-- A covering point of an active large atom must be omitted. -/
-theorem outside {L : Finset I} {A : Set V} (hp : D.Permit D.names L A)
-    {i : I} (hi : i ∈ L) (hl : D.Large i) :
-    ∃ x ∈ D.supp i, x ∉ A ∧ ∀ y ∈ D.supp i, x ≠ y → D.names x y := by
-  obtain ⟨x,hx,hn⟩ := D.owner i hl
-  obtain ⟨y,hy,hya⟩ := hp.1 i hi
-  refine ⟨x,hx,?_,hn⟩
-  intro ha
-  have ne : x ≠ y := by rintro rfl; contradiction
-  exact hya (hp.2 x ⟨i,hi,hx⟩ ha y ⟨i,hi,hy⟩ (hn y hy ne))
+theorem Funded.upper (h : D.Funded S μ n) {a : Atom} (ha : a ∈ pool S n) :
+    μ.ev (D.delta a n) ≤ funds n := by
+  by_cases hl : D.Large μ n a
+  · linarith [h.old a ha hl,D.credit_le a n]
+  · unfold Large at hl
+    linarith [funds_pos n]
 
-/-- The second side may name vertices of the first side. -/
-theorem amalgam {B C : Set V} (hB : D.On B) (hC : D.On C)
-    (closed : ∀ x ∈ B, ∀ y, D.names x y → y ∈ B)
-    (noMixed : ∀ i, D.Large i → D.supp i ⊆ B ∨ D.supp i ⊆ C) :
-    D.Legal := by
-  classical
-  apply D.of_large
-  intro L A ho hn hp hl
-  by_cases allB : D.vertices L ⊆ B
-  · exact hB L A ho hn hp allB
-  by_cases allC : D.vertices L ⊆ C
-  · exact hC L A ho hn hp allC
-  let K := L.filter fun i => ¬ (D.supp i ⊆ B)
-  let J := L.filter fun i => D.supp i ⊆ B
-  have subK : K ⊆ L := Finset.filter_subset ..
-  have subJ : J ⊆ L := Finset.filter_subset ..
-  have inC : D.vertices K ⊆ C := by
-    rintro x ⟨i,hi,hx⟩
-    have ⟨h,hnb⟩ := Finset.mem_filter.mp hi
-    exact ((noMixed i (hl i h)).resolve_left hnb) hx
-  have inB : D.vertices J ⊆ B := by
-    rintro x ⟨i,hi,hx⟩
-    exact (Finset.mem_filter.mp hi).2 hx
-  have klt : K ⊂ L := Finset.ssubset_def.mpr ⟨subK, fun h =>
-    allC ((D.toFrame.vertices_mono h).trans inC)⟩
-  have jlt : J ⊂ L := Finset.ssubset_def.mpr ⟨subJ, fun h =>
-    allB ((D.toFrame.vertices_mono h).trans inB)⟩
-  have kn : K.Nonempty := by
-    by_contra he
-    apply allB
-    rintro x ⟨i,hi,hx⟩
-    by_cases hb : D.supp i ⊆ B
-    · exact hb hx
-    · exact (he ⟨i, Finset.mem_filter.mpr ⟨hi,hb⟩⟩).elim
-  have jn : J.Nonempty := by
-    by_contra he
-    apply allC
-    rintro x ⟨i,hi,hx⟩
-    apply inC
-    exact ⟨i,Finset.mem_filter.mpr ⟨hi, fun hb => he ⟨i,Finset.mem_filter.mpr ⟨hi,hb⟩⟩⟩,hx⟩
-  have kp : D.Permit D.names K (A ∪ B) := by
-    constructor
-    · intro i hi
-      have ⟨h,hb⟩ := Finset.mem_filter.mp hi
-      obtain ⟨x,hx,ha,hx'⟩ := D.outside hp h (hl i h)
-      refine ⟨x,hx,?_⟩
-      rintro (contra|xb)
-      · exact ha contra
-      · apply hb
-        intro y hy
-        by_cases eq : x = y
-        · exact eq ▸ xb
-        · exact closed x xb y (hx' y hy eq)
-    · rintro x hx (ha|hb) y hy hxy
-      · exact Or.inl ((D.toFrame.permit_mono subK hp).2 x hx ha y hy hxy)
-      · exact Or.inr (closed x hb y hxy)
-  have jp := D.toFrame.permit_mono subJ hp
-  obtain ⟨ν,hν,first⟩ := D.smaller klt ho kp (hC K _ (D.hered subK ho) kn kp inC) kn
-  obtain ⟨η,hη,second⟩ := D.smaller jlt ho jp (hB J _ (D.hered subJ ho) jn jp inB) jn
-  let m := L.card - 1
-  have pos := Finset.card_pos.mpr hn
-  have hcard : m + 1 = L.card := by unfold m; omega
-  obtain ⟨ζ,hζ,mix⟩ := D.mix (D.mono Set.subset_union_left hν) hη
-    (D.s.weight_01 m).1 (D.s.weight_01 m).2
-  apply D.forced ho hn hp
-  refine ⟨ζ,hζ,?_⟩
-  intro i hi
-  rw [mix, ← hcard]
-  by_cases hb : D.supp i ⊆ B
-  · have eq := D.localVal hν (hb.trans Set.subset_union_right)
-    have bd := D.bound i
-    rw [← eq] at bd
-    exact D.s.improve (hcard.trans_le (D.cap ho)) bd
-      (second i (Finset.mem_filter.mpr ⟨hi,hb⟩))
-  · exact D.s.stay (D.osc _ _ _) (first i (Finset.mem_filter.mpr ⟨hi,hb⟩))
+theorem Funded.cover (h : D.Funded S μ n) {a : Atom} (ha : a ∈ pool S n)
+    (hl : D.Large μ n a) : D.covers n a := by
+  by_contra hc
+  have e := h.old a ha hl
+  simp only [credit,hc,and_false,ite_false] at e
+  unfold Large at hl
+  have hn := (Nat.zero_le _).trans_lt ha.2.1
+  linarith [funds_next hn, funds_pos n]
 
-end OrderLaws.Layer
+theorem FreeAt.support (hb : D.FreeAt n B T) {a : Atom} (hs : a.span ⊆ T)
+    {x : ℕ} (hx : x ∈ B) (h : ∀ y ∈ a.span, x ≠ y → D.names n x y) :
+    a.span ⊆ B := by
+  intro y hy
+  by_cases hxy : x = y
+  · exact hxy ▸ hx
+  · exact hb x hx y (hs hy) (h y hy hxy)
+
+theorem smaller (hf : T.Finite) (hb : ¬ T ⊆ B) :
+    (B ∩ T).ncard ≤ T.ncard - 1 := by
+  have h : B ∩ T ⊂ T := ⟨Set.inter_subset_right,fun e => hb (e.trans Set.inter_subset_left)⟩
+  have := Set.ncard_lt_ncard h hf
+  omega
+
+theorem combine_step (D : Diagram) (hp : D.Funded (B ∪ C) μ n)
+    (hB : D.Rule B n) (hC : D.Rule C n) (fb : D.FreeAt n B (B ∪ C))
+    (sides : ∀ a ∈ pool (B ∪ C) n, D.Large μ n a → a.span ⊆ B ∨ a.span ⊆ C) :
+    D.Rule (B ∪ C) n := by
+  intro T A hf ht hn ha fa
+  by_cases sb : T ⊆ B
+  · exact hB T A hf sb hn ha fa
+  by_cases sc : T ⊆ C
+  · exact hC T A hf sc hn ha fa
+  have freeB : D.FreeAt n (A ∩ (B ∩ T)) (B ∩ T) :=
+    fun x hx y hy h => ⟨fa x hx.1 y hy.2 h,hy⟩
+  have freeC : D.FreeAt n ((A ∪ B) ∩ (C ∩ T)) (C ∩ T) := by
+    intro x hx y hy h
+    refine ⟨?_,hy⟩
+    rcases hx.1 with hx'|hx'
+    · exact Or.inl (fa x hx' y hy.2 h)
+    · exact Or.inr (fb x hx' y (ht hy.2) h)
+  have b := smaller hf sb
+  have c := smaller hf sc
+  have hn' : T.ncard - 1 ≤ n := by omega
+  obtain ⟨νB,eqB,bdB⟩ := (hB.restrict Set.inter_subset_left).improve
+    (hf.subset Set.inter_subset_right) (b.trans hn') freeB
+    (hp.fresh.restrict fun _ hx => ht hx.2.2)
+  obtain ⟨νC,eqC,bdC⟩ := (hC.restrict Set.inter_subset_left).improve
+    (hf.subset Set.inter_subset_right) (c.trans hn') freeC
+    (hp.fresh.restrict fun _ hx => ht hx.2.2)
+  let p := gap (funds n) (T.ncard - 1)
+  have pos : 0 < p := gap_pos (funds_pos n) _
+  have small : p ≤ funds n := gap_small _ _
+  have sm : funds n ≤ 1/100 := funds_small n
+  have tg : gap (funds n) T.ncard = p^4 := by
+    have ne := Set.ncard_lt_ncard ha hf
+    unfold p
+    rw [← gap_succ, Nat.sub_add_cancel (by omega)]
+  let ρ := μ.mix νC (p/4) (by positivity) (by linarith)
+  let ν := ρ.mix νB (p^2/16) (by positivity) (by nlinarith)
+  have hρ : Obs.SameLaw (A ∪ B) μ ρ :=
+    Obs.same_mix (fun _ _ => rfl) eqC _ _
+  have hν : Obs.SameLaw A μ ν :=
+    Obs.same_mix (Obs.same_mono Set.subset_union_left hρ) eqB _ _
+  refine ⟨ν,?_,?_⟩
+  · intro a hv he hs
+    rw [Obs.same_mono hs hν _ (D.loc_cost a)]
+    exact hp.fresh a hv he ((hs.trans ha.1).trans ht)
+  intro a hv notA
+  have h : a ∈ pool (B ∪ C) n := ⟨hv.1,hv.2.1,hv.2.2.trans ht⟩
+  rw [tg]
+  apply two_mixtures pos small sm (D.delta_osc a n νC μ) (D.delta_osc a n νB ρ) (hp.upper h)
+  by_cases large : D.Large μ n a
+  · by_cases hb : a.span ⊆ B
+    · left
+      refine ⟨Obs.same_mono (hb.trans Set.subset_union_right) eqC _ (D.loc_delta a n),?_⟩
+      have l := bdB a ⟨hv.1,hv.2.1,Set.subset_inter hb hv.2.2⟩ notA
+      unfold p
+      linarith [gap_decreases n b]
+    right; left
+    have hc := (sides a h large).resolve_left hb
+    have mixed : ¬ a.span ⊆ A ∪ B := by
+      intro hab
+      obtain ⟨x,hx,he⟩ := hp.cover h large
+      rcases hab hx with hx'|hx'
+      · exact notA (fa.support hv.2.2 hx' he)
+      · exact hb (fb.support h.2.2 hx' he)
+    have l := bdC a ⟨hv.1,hv.2.1,Set.subset_inter hc hv.2.2⟩ mixed
+    unfold p
+    linarith [gap_decreases n c]
+  · exact Or.inr (Or.inr (le_of_not_gt large))
+
+theorem combine (D : Diagram) (hp : D.Paid (B ∪ C) μ)
+    (hB : D.Rule B n) (hC : D.Rule C n) (fb : D.FreeAt n B (B ∪ C))
+    (sides : ∀ a ∈ pool (B ∪ C) n, D.Large μ n a → a.span ⊆ B ∨ a.span ⊆ C) :
+    D.Rule (B ∪ C) n :=
+  D.combine_step (D.funded hp n) hB hC fb sides
+
+end OrderLaws.Diagram
 end
 end

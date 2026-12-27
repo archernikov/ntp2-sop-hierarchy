@@ -38,11 +38,6 @@ theorem go_trans (a : Atom) (p q : Perm) : (a.go p).go q = a.go (p.trans q) := r
   change Atom.mk a.tag (p.symm ∘ p ∘ a.arg) = _
   rw [h]
 
-def embed (p : Perm) : Atom ↪ Atom where
-  toFun a := a.go p
-  inj' := Function.LeftInverse.injective (g := fun a => a.go p.symm)
-    (fun a => a.go_symm p)
-
 theorem go_iff {a : Atom} {p : Perm} {x : ℕ} :
     p x ∈ (a.go p).span ↔ x ∈ a.span := by
   simp
@@ -51,19 +46,6 @@ theorem pay_pull (a : Atom) (p : Perm) (μ : Law World) :
     (μ.pull p).ev a.pay = μ.ev (a.go p).pay := rfl
 
 end Atom
-
-theorem union_go (p : Perm) (L : Finset Atom) :
-    unionSpan (L.map (Atom.embed p)) = p '' unionSpan L := by
-  ext x
-  constructor
-  · rintro ⟨a,ha,hx⟩
-    obtain ⟨b,hb,rfl⟩ := Finset.mem_map.mp ha
-    change x ∈ (b.go p).span at hx
-    rw [Atom.go_span] at hx
-    obtain ⟨y,hy,rfl⟩ := hx
-    exact ⟨y,⟨_,hb,hy⟩,rfl⟩
-  · rintro ⟨y,⟨a,ha,hy⟩,rfl⟩
-    exact ⟨a.go p,Finset.mem_map.mpr ⟨a,ha,rfl⟩,Atom.go_iff.mpr hy⟩
 
 namespace Diagram
 
@@ -108,44 +90,30 @@ theorem pull_delta (a : Atom) (n : ℕ) (μ : Law World) :
     (μ.pull p).ev ((D.pull p).delta a n) = μ.ev (D.delta (a.go p) n) := by
   rw [ev_delta,ev_delta,pull_before,pull_cost]
 
-variable {D p} {S A C : Set ℕ} {μ : Law World} {n : ℕ} {L : Finset Atom}
-
-theorem active_go (h : (D.pull p).Active n L A) :
-    D.Active n (L.map (Atom.embed p)) (p '' A) := by
-  constructor
-  · intro a ha
-    obtain ⟨b,hb,rfl⟩ := Finset.mem_map.mp ha
-    obtain ⟨x,hx,hx'⟩ := h.1 _ hb
-    exact ⟨p x, Atom.go_iff.mpr hx, by simpa using hx'⟩
-  · rw [union_go]
-    rintro _ ⟨x,hx,rfl⟩ ha _ ⟨y,hy,rfl⟩ he
-    exact Set.mem_image_of_mem p (h.2 x hx (by simpa using ha) y hy
-      ((D.pull_names p n x y).mpr he))
-
-theorem cert_go {a : Atom} (h : (D.pull p).Cert n L a) :
-    D.Cert n (L.map (Atom.embed p)) (a.go p) := by
-  intro ν
-  obtain ⟨b,hb,hv⟩ := h (ν.pull p)
-  rw [D.pull_delta p,a.pay_pull] at hv
-  rw [Finset.card_map]
-  exact ⟨b.go p,Finset.mem_map.mpr ⟨b,hb,rfl⟩,hv⟩
+variable {D p} {S A C : Set ℕ} {μ : Law World} {n : ℕ}
 
 theorem Rule.pull (p : Perm) (h : D.Rule (p '' S) n) : (D.pull p).Rule S n := by
-  have sub {a : Atom} (hs : a.span ⊆ S) : (a.go p).span ⊆ p '' S := by
-    rw [Atom.go_span]
-    exact Set.image_mono hs
-  · intro L A ho ne act a hv hr hs cert
-    have ok : Admissible n (p '' S) (L.map (Atom.embed p)) := by
-      constructor
-      · intro b hb
-        obtain ⟨c,hc,rfl⟩ := Finset.mem_map.mp hb
-        have hh := ho.1 c hc
-        exact ⟨hh.1,hh.2.1,sub hh.2.2⟩
-      · rw [union_go,Set.ncard_image_of_injective _ p.injective]
-        exact ho.2
-    apply h _ _ ok ne.map (active_go act) (a.go p) hv hr _ (cert_go cert)
-    rw [union_go,Atom.go_span,← Set.image_inter p.injective]
-    exact Set.image_mono hs
+  intro T A hf ht hn ha free
+  have sub : p '' A ⊂ p '' T := by
+    refine ⟨Set.image_mono ha.1,fun hh => ha.2 ?_⟩
+    intro x hx
+    simpa using hh (Set.mem_image_of_mem p hx)
+  have free' : D.FreeAt n (p '' A) (p '' T) := by
+    rintro _ ⟨x,hx,rfl⟩ _ ⟨y,hy,rfl⟩ he
+    exact Set.mem_image_of_mem p (free x hx y hy ((D.pull_names p n x y).mpr he))
+  have card := Set.ncard_image_of_injective T p.injective
+  obtain ⟨ν,g,b⟩ := h _ _ (hf.image p) (Set.image_mono ht) (card.trans_le hn) sub free'
+  refine ⟨ν.pull p,?_,?_⟩
+  · intro a hv hr hs
+    rw [pull_cost]
+    exact g (a.go p) hv hr (by rw [Atom.go_span]; exact Set.image_mono hs)
+  · intro a hv hs
+    rw [pull_delta,← card]
+    apply b (a.go p) ⟨hv.1,hv.2.1,by rw [Atom.go_span]; exact Set.image_mono hv.2.2⟩
+    intro h'
+    apply hs
+    intro x hx
+    simpa using h' (Atom.go_iff.mpr hx)
 
 theorem Legal.pull (p : Perm) (h : D.Legal (p '' S) μ) :
     (D.pull p).Legal S (μ.pull p) := by

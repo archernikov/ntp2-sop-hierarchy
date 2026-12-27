@@ -32,18 +32,22 @@ theorem rule_top (h : Q.Request C (B ∩ C) n) (same : Q.Alike D (B ∩ C) n) :
     · have hy' := h.free n le_rfl x ⟨hb,hx⟩ y hy hn
       exact (e.base.alike n).1.inc x hb y hy'.1 (same.1.inc x ⟨hb,hx⟩ y hy' hn)
     · exact e.full x hx hb y hy hn.1
-  have legal := h.rules n le_rfl
-  intro L A ho ne act
-  apply pass_from legal ho ne act inc
-  · exact fun a ha => delta_eq e.similar (ho.1 a ha)
-  · intro p hp hr hs yes
-    have sub := hs.trans (e.full.retained ho ne act)
-    have sub' := hs.trans (Set.inter_subset_right.trans ho.sub)
-    exact (e.base.1 n p hp hr sub).mp
-      ((same.1.1 p hp hr (Set.subset_inter sub sub')).mp yes)
+  apply pass_from (h.rules n le_rfl) e.similar inc
+  intro T A ht ha free
+  have sub : A ⊆ B := by
+    intro x hx
+    by_contra hxb
+    apply ha.2
+    intro y hy
+    by_cases eq : x = y
+    · exact eq ▸ hx
+    · exact free x hx y hy (e.full x (ht (ha.1 hx)) hxb y (ht hy) eq)
+  intro a hv hr hs
+  exact (same.1.1 a hv hr (Set.subset_inter (hs.trans sub) (hs.trans (ha.1.trans ht)))).trans
+    (e.base.1 n a hv hr (hs.trans sub))
 
 theorem outside (law : ∀ a ∈ pool C n, ¬a.span ⊆ B →
-    ν.ev (Q.cost a) ≤ Q.before a n + funds n)
+    ν.ev (Q.cost a) ≤ Q.before a n + funds n - funds (n+1))
     (a : Atom) (ha : a.valid) (hn : ¬a.span ⊆ B) :
     ν.ev (E.cost a) ≤ E.before a (n+1) := by
   by_cases hh : a.rank < n ∧ a.span ⊆ C
@@ -56,7 +60,7 @@ theorem outside (law : ∀ a ∈ pool C n, ¬a.span ⊆ B →
 theorem legal (h : Q.Request C (B ∩ C) n) (hc : D.Closed B)
     (hd : D.Legal B μ) (same : Q.Alike D (B ∩ C) n) (baseLaw : Obs.SameLaw B μ ν)
     (law : ∀ a ∈ pool C n, ¬a.span ⊆ B →
-      ν.ev (Q.cost a) ≤ Q.before a n + funds n) : E.Legal (B ∪ C) ν := by
+      ν.ev (Q.cost a) ≤ Q.before a n + funds n - funds (n+1)) : E.Legal (B ∪ C) ν := by
   have eb : E.Legal B ν := hd.copy (fun i => (e.base.alike i).weak) baseLaw
   have hp : E.Paid (B ∪ C) ν := by
     intro a ha _ i
@@ -66,13 +70,24 @@ theorem legal (h : Q.Request C (B ∩ C) n) (hc : D.Closed B)
   refine ⟨hp,?_⟩
   intro i
   rcases lt_or_ge n i with hi|hi
-  · apply E.check hp
-    intro L A ho ne act hl
-    have sub : unionSpan L ⊆ B := by
-      rintro x ⟨a,ha,hx⟩
-      by_contra hx'
-      exact E.small_later (e.outside law a (ho.1 _ ha).1 (fun sub => hx' (sub hx))) hi (hl _ ha)
-    exact eb.2 i L A (ho.change sub) ne act
+  · have sub : B ∪ (C \ B) = B ∪ C := Set.union_sdiff_self
+    have small (a : Atom) (hv : a.valid) (hb : ¬a.span ⊆ B) :
+        ν.ev (E.delta a i) ≤ 0 := by
+      rw [ev_delta]
+      exact sub_nonpos.mpr ((e.outside law a hv hb).trans (E.before_mono _ hi))
+    have right : E.Rule (C \ B) i := by
+      apply rule_of_le ((E.funded hp i).fresh.restrict
+        (Set.sdiff_subset.trans Set.subset_union_right))
+      intro a ha
+      obtain ⟨x,hx⟩ := Atom.supported ha.1
+      exact small a ha.1 (fun s => (ha.2.2 hx).2 (s hx))
+    rw [← sub] at hp ⊢
+    apply E.combine hp (eb.2 i) right ((e.base.closed hc).free i _)
+    intro a ha hl
+    left
+    by_contra hb
+    unfold Large at hl
+    linarith [small a ha.1 hb,funds_pos i]
   · apply E.combine hp (eb.2 i) (C := C) _ ((e.base.closed hc).free i _)
     · intro a _ hl
       by_contra hm

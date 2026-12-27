@@ -1,5 +1,5 @@
 module
-public import OrderLaws.Perturb
+public import OrderLaws.Renaming
 
 /-!
 # Attaching a finite diagram to a base
@@ -53,35 +53,18 @@ structure Request (Q : Diagram) (C A : Set ℕ) (n : ℕ) : Prop where
 
 theorem project (h : Q.Request C (B ∩ C) n) (hp : D.Paid B μ)
     (agree : Q.Signs D (B ∩ C) n) :
-    ∃ ν, Obs.SameLaw B μ ν ∧
-      ∀ a ∈ pool C n, ¬a.span ⊆ B → ν.ev (Q.cost a) ≤ Q.before a n + funds n := by
-  let P := {a ∈ pool C n | ¬a.span ⊆ B}
-  have finite : P.Finite := (finite_pool h.finite n).subset fun _ ha => ha.1
-  let L := finite.toFinset
-  have iffL (a) : a ∈ L ↔ a ∈ pool C n ∧ ¬a.span ⊆ B := finite.mem_toFinset
-  have sub : unionSpan L ⊆ C := by
-    rintro _ ⟨a,ha,hx⟩
-    exact ((iffL a).mp ha).1.2.2 hx
-  have ho : Admissible n C L := ⟨fun a ha => ((iffL a).mp ha).1,
-    (Set.ncard_le_ncard sub h.finite).trans h.size⟩
-  by_cases ne : L.Nonempty
-  · have act : Q.Active n L B := by
-      refine ⟨fun a ha => Set.not_subset.mp ((iffL a).mp ha).2,?_⟩
-      intro x hx hb y hy he
-      exact (h.free n le_rfl x ⟨hb,sub hx⟩ y (sub hy) he).1
-    have hQ := h.rules n le_rfl
-    have b (p : Atom) (hv : p.valid) (hr : p.rank = n) (hs : p.span ⊆ B ∩ C)
-        (yes : Q.yes p) : μ.ev p.pay ≤ 2 * funds (n+1) := by
-      have h' := D.label_bound hp hv (hs.trans Set.inter_subset_left)
-      rwa [D.cost_of_yes ((agree p hv hr hs).mp yes),hr] at h'
-    obtain ⟨ν,hν,hpay⟩ := Q.partial_sound b ho ne (hQ _ _ ho ne act)
-    refine ⟨ν,hν,?_⟩
-    intro a ha hm
-    have hd : ν.ev ((Q.costs C n μ).d a) ≤ funds n - gap (funds n) L.card :=
-      hpay a ((iffL a).mpr ⟨ha,hm⟩)
-    rw [Q.costs_in ha,ev_delta] at hd
-    linarith [gap_pos (funds_pos n) L.card]
-  · exact ⟨μ,fun _ _ => rfl,fun a ha hm => (ne ⟨a,(iffL a).mpr ⟨ha,hm⟩⟩).elim⟩
+    ∃ ν, Obs.SameLaw B μ ν ∧ ∀ a ∈ pool C n, ¬a.span ⊆ B →
+      ν.ev (Q.cost a) ≤ Q.before a n + funds n - funds (n+1) := by
+  have f : Q.Fresh (B ∩ C) n μ := by
+    intro a hv hr hs
+    rw [cost_eq (agree a hv hr hs)]
+    exact (D.funded hp n).fresh a hv hr (hs.trans Set.inter_subset_left)
+  obtain ⟨ν,base,b⟩ := (h.rules n le_rfl).improve h.finite h.size (h.free n le_rfl) f
+  refine ⟨ν,base,?_⟩
+  intro a ha hm
+  have l := b a ha hm
+  rw [ev_delta] at l
+  linarith [funds_gap ((Nat.zero_le _).trans_lt ha.2.1),gap_decreases n h.size,funds_pos (n+1)]
 
 structure Attachment (D Q E : Diagram) (B C : Set ℕ) (n : ℕ) (ν : Law World) : Prop where
   base : E.Extends D B
