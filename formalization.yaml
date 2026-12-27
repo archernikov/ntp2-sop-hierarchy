@@ -32,14 +32,14 @@ sources:
   - title: "A nonsimple NTP₂ theory without the strict order property"
     type: paper
     relationship: formalizes
-    id: "sha256:430ad52694a9c89d5f28a39abb93a9b0e00ba8ec1f32df18cd671d360a647843"
+    id: "sha256:6d7a44ebda9686b53c8fac429d1c0c9f727a863e4b88df17fca08003d7004694"
     location: >-
       Theorem 1.1, Propositions 4.2, 6.1, 7.2, 8.2 and 8.3,
       Corollaries 4.3, 7.3 and 9.1, draft of December 27, 2026
     note: >-
       The digest identifies the unbylined LaTeX source. The formalization
-      includes the definition by two axiom schemes in Section 2. The
-      decidability part of Proposition 4.2 is proved in the paper only.
+      includes the definition by two axiom schemes in Section 2. It
+      also includes the decidability assertions in Proposition 4.2.
   - title: "A nonsimple NSOP theory without TP₂. A finite proof"
     type: paper
     relationship: adapts
@@ -143,8 +143,12 @@ fidelity:
     outside the five comparison statements. Positive maximality of
     order two is expressed by the finite graph characterization of
     Bailetti's Proposition 2.5. The equivalence with the abstract
-    pattern definition and the decidability argument are outside
-    the formalization.
+    pattern definition is outside the formalization.
+    The paper proves decidability by effective quantifier elimination.
+    The two verified decision procedures recurse on formulas and use
+    bounded diagrams to evaluate a quantified formula. The expansion
+    uses an isomorphic presentation with integer indices. Decidability
+    is also outside the five comparison statements.
 
 review:
   status: "agent-reviewed"

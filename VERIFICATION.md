@@ -28,8 +28,8 @@ The first example compares any two positive finite levels in an NTP₂
 theory. The second compares the strict order property with each finite
 level under strongness. The third gives a complete counterexample with all
 finite levels and a unary pattern. The remaining examples identify the
-graph consequences, use quantifier elimination, and record the separation
-for positive maximality. Save the following as
+graph consequences, use quantifier elimination, record the separation
+for positive maximality and apply both decision procedures. Save the following as
 `Check.lean` outside the project and run `lake env lean /path/to/Check.lean`
 from the repository root.
 
@@ -53,6 +53,8 @@ open FirstOrder FirstOrder.Language SimplicityViaCuts
 #print axioms OrderLaws.exampleExpansion_properties
 #print axioms OrderLaws.exampleExpansion_qe
 #print axioms OrderLaws.Schemes.model_completion
+#print axioms OrderLaws.Effective.expansion_correct
+#print axioms OrderLaws.Effective.graph_correct
 
 example {L : Language.{0,0}} (T : L.Theory) (h : ¬ TP₂ T)
     (m n : ℕ) (hm : 1 ≤ m) (hn : 1 ≤ n) :
@@ -81,6 +83,14 @@ example {α : Type} [Finite α] (φ : LStar.Formula α) :
 
 example : ¬ SOP exampleTheory ∧ ¬ PM₂ exampleTheory ∧ SOPn exampleTheory 3 :=
   example_npm₂.2
+
+example (σ : G.Sentence) :
+    Effective.decideGraph σ = true ↔ Schemes.axioms ⊨ᵇ includeGraph.onSentence σ :=
+  (Effective.graph_correct σ).trans (exampleTheory_iff σ)
+
+example (σ : Effective.Indexed.Sentence) :
+    Effective.decideExpansion σ = true ↔ Schemes.axioms ⊨ᵇ Effective.decode.onSentence σ :=
+  (Effective.expansion_correct σ).trans (exampleExpansion_iff _)
 ```
 
 ## Local verification
@@ -95,9 +105,9 @@ Palomar submission and review are separate steps.
 | --- | --- |
 | Independent challenge | Its export matched the Lake challenge export byte for byte. The source audit accepted the 2,736 transitive imports. |
 | Declarations | The five theorem types, the types and values of 17 definitions, the relation symbol inductive type and its constructor matched in the compiled modules. |
-| Axioms | The dependency audit covered 2,534 declarations in 147 solution modules, including private declarations. Only `propext`, `Classical.choice` and `Quot.sound` occurred in their closure. |
+| Axioms | The dependency audit covered 2,956 declarations in 164 solution modules, including private declarations. Only `propext`, `Classical.choice` and `Quot.sound` occurred in their closure. |
 | Comparator | Default and paranoid modes accepted all five configured theorems. |
-| Proof replay | Lean's kernel, Lean paranoid, Lean4Lean, NanoDa, con-ron and con-leche accepted the proof export and an additional export with 2,051 project roots. Both con-ron and con-leche also compared the proof with the independent challenge. |
+| Proof replay | Lean's kernel, Lean paranoid, Lean4Lean, NanoDa, con-ron and con-leche accepted the proof export and an additional export with 2,353 project roots. Both con-ron and con-leche also compared the proof with the independent challenge. |
 | Repository | The [Palomar scripts](https://github.com/PalomarRegistry/PalomarSubmission/tree/e6254aed82dfc3bace3b4a7109c2c29a1cca56e8) checked the metadata, module headers, challenge imports and local Verso rendering. The metadata also passed the v0.4 JSON schema. |
 
 ## Scope
@@ -121,11 +131,15 @@ using the examples above.
 | The expanded theory is complete, NSOP and NTP₂ | [`exampleExpansion_properties`](OrderLaws.lean) |
 | Directed girth five, an increasing chain of countable intersections, explicit formulas for the finite cycle levels and the unary pattern | [`graph_with_witnesses`](GraphLevels.lean) |
 | Separation for positive maximality in its finite graph formulation | [`nsop_three_imp`](GraphLevels/Positive.lean) and [`example_npm₂`](GraphLevels.lean) |
+| Decision procedures for the graph theory and the expansion with integer indices | [`Effective.graph_correct` and `Effective.expansion_correct`](Effective.lean) |
 
 The negative assertions use bounds on finite configurations, then
 [transfer](OrderLaws/Transfer.lean) to arbitrary models in the definitions
 of SOP and TP₂. The quantifier elimination and model completion statements
-allow arbitrary universes for the underlying models. The paper's
-decidability argument remains outside the formalization.
+allow arbitrary universes for the underlying models.
+The decision procedures operate on Mathlib sentences and use rational
+arithmetic. The code proves their correctness directly by recursion on
+the formula. The elimination theorem is a separate proof that equivalent
+quantifier-free formulas exist.
 [THEORY.md](THEORY.md) gives the definitions and [formalization.yaml](formalization.yaml)
 records sources, scope and AI assistance.

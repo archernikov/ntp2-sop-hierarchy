@@ -118,6 +118,17 @@ in the expansion. See [THEORY.md](THEORY.md) for the definitions.
    using the finite graph characterization of positive maximality in
    [Bailetti, Proposition 2.5](https://arxiv.org/pdf/2611.36324#page=4).
 
+## Decidability
+
+The paper gives an effective elimination of quantifiers in the expanded
+language. [Effective](Effective.lean) proves decidability for both
+theories by recursion on formulas. The Boolean function
+`OrderLaws.Effective.decideGraph` takes a sentence of `OrderLaws.G`.
+For the expansion, `decideExpansion` uses [integer indices](Effective/Language.lean)
+for the relation symbols. The two procedures exhaustively enumerate
+finite diagrams, so even small quantified inputs can be impractical.
+[THEORY.md](THEORY.md) describes the quantifier step.
+
 ## Build and compare
 
 With the pinned toolchain, run the following from the repository root.

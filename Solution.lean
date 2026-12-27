@@ -2,7 +2,7 @@ module
 public import Cuts.Cycles
 public import Cuts.Pattern
 public import GraphLevels
-
+public import Effective
 /-!
 # The hierarchy in NTP₂ theories
 
