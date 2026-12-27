@@ -32,7 +32,7 @@ sources:
   - title: "A nonsimple NTP₂ theory without the strict order property"
     type: paper
     relationship: formalizes
-    id: "sha256:6d7a44ebda9686b53c8fac429d1c0c9f727a863e4b88df17fca08003d7004694"
+    id: "sha256:c0dcdf794aaaa7fd9cf11c5a8c992e3c87555af2fe008cb0302ad10a29bf54a3"
     location: >-
       Theorem 1.1, Propositions 4.2, 6.1, 7.2, 8.2 and 8.3,
       Corollaries 4.3, 7.3 and 9.1, draft of December 27, 2026
@@ -68,7 +68,7 @@ sources:
     type: paper
     relationship: background
     id: "https://arxiv.org/abs/2611.36324"
-    location: "Question 1.1 and Proposition 2.5"
+    location: "Question 1.1, Definitions 2.2 and 2.3, Propositions 2.5 and 3.3"
 related_formalizations:
   - id: "git:e1d64e31eac2c70369960820e66b65bdeda238cb"
     relationship: adapts
@@ -140,10 +140,9 @@ fidelity:
     uses the general theorem on heights in the same library.
     Directed girth five, the assertions about the expansion, the
     specific formulas and Corollary 9.1 are proved in the library
-    outside the five comparison statements. Positive maximality of
-    order two is expressed by the finite graph characterization of
-    Bailetti's Proposition 2.5. The equivalence with the abstract
-    pattern definition is outside the formalization.
+    outside the five comparison statements. The proof of Corollary 9.1
+    identifies positive maximality for pairs with the realization of
+    every finite graph, the case k = 2 of Bailetti's Proposition 2.5.
     The paper proves decidability by effective quantifier elimination.
     The two verified decision procedures recurse on formulas and use
     bounded diagrams to evaluate a quantified formula. The expansion

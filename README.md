@@ -111,12 +111,12 @@ in the expansion. See [THEORY.md](THEORY.md) for the definitions.
    [Cycles](GraphLevels/Cycles.lean) uses it to exclude directed cycles
    of the specified length and [Pattern](GraphLevels/Pattern.lean)
    uses the same path formulas on adjacent pairs of blocks.
-6. [Positive](GraphLevels/Positive.lean) proves that realization of
-   every finite graph implies both TP₂ and SOP₃. The theorem
-   `SimplicityViaCuts.example_npm₂` gives the strictness witness for
-   $\mathrm{NSOP}_3\subsetneq\mathrm{NSOP}\cap\mathrm{NPM}^{(2)}$,
-   using the finite graph characterization of positive maximality in
-   [Bailetti, Proposition 2.5](https://arxiv.org/pdf/2611.36324#page=4).
+6. [Positive](GraphLevels/Positive.lean) proves that realizing all
+   positive patterns with inconsistent pairs is equivalent to realizing
+   all finite graphs, as in [Bailetti, Proposition 2.5](https://arxiv.org/pdf/2611.36324#page=4).
+   It derives TP₂ and SOP₃. The theorem `SimplicityViaCuts.example_npm₂`
+   supplies the strictness witness for
+   $\mathrm{NSOP}_3\subsetneq\mathrm{NSOP}\cap\mathrm{NPM}^{(2)}$.
 
 ## Decidability
 

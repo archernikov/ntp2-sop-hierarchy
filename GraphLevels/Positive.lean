@@ -1,10 +1,11 @@
 module
 public import Cuts.Crossing
+public import Mathlib.Data.Set.Card
 
 /-!
 # Positive maximality for graphs
 
-We use the finite graph characterization of PM⁽²⁾. Complete multipartite
+We prove the finite graph characterization of PM⁽²⁾. Complete multipartite
 graphs give TP₂. Intersection graphs of initial and final segments of
 finite chains give SOP₃.
 -/
@@ -23,10 +24,62 @@ def AllFiniteGraphs (R : X → Y → Prop) : Prop :=
       (∀ a b, a ≠ b → ¬E a b → ¬ ∃ x, R x (d a) ∧ R x (d b)) ∧
       ∀ S : Set V, (∀ a ∈ S, ∀ b ∈ S, a ≠ b → E a b) → ∃ x, ∀ a ∈ S, R x (d a)
 
+/-- Positive patterns in which every required inconsistent set is a
+pair. The condition on C and I is reasonableness in the positive case. -/
+def AllPositivePairPatterns (R : X → Y → Prop) : Prop :=
+  ∀ (V : Type) [Finite V] (C I : Set (Set V)),
+    (∀ S ∈ C, S.Nonempty) → (∀ Z ∈ I, Z.ncard = 2) →
+    (∀ S ∈ C, ∀ Z ∈ I, ¬ Z ⊆ S) →
+    ∃ d : V → Y,
+      (∀ S ∈ C, ∃ x, ∀ a ∈ S, R x (d a)) ∧
+      (∀ Z ∈ I, ¬ ∃ x, ∀ a ∈ Z, R x (d a))
+
+/-- Bailetti, Proposition 2.5, for k = 2. -/
+theorem graphs_iff_patterns [Nonempty X] (R : X → Y → Prop) :
+    AllFiniteGraphs R ↔ AllPositivePairPatterns R := by
+  constructor
+  · intro h V _ C I _ pair good
+    let E (a b : V) := a ≠ b ∧ ({a,b} : Set V) ∉ I
+    have symm (a b : V) (e : E a b) : E b a :=
+      ⟨e.1.symm,by rw [Set.pair_comm]; exact e.2⟩
+    obtain ⟨d,away,meet⟩ := h V E symm (fun _ e => e.1 rfl)
+    refine ⟨d,?_,?_⟩
+    · intro S hs
+      apply meet
+      intro a ha b hb ne
+      exact ⟨ne,fun p => good S hs _ p (Set.insert_subset ha (Set.singleton_subset_iff.mpr hb))⟩
+    · rintro Z hz ⟨x,hx⟩
+      obtain ⟨a,b,ne,rfl⟩ := Set.ncard_eq_two.mp (pair Z hz)
+      exact away a b ne (fun e => e.2 hz)
+        ⟨x,hx a (Set.mem_insert ..),hx b (by simp)⟩
+  · intro h V _ E _ _
+    let C : Set (Set V) := {S | S.Nonempty ∧ ∀ a ∈ S, ∀ b ∈ S, a ≠ b → E a b}
+    let I : Set (Set V) := {Z | ∃ a b, a ≠ b ∧ ¬E a b ∧ Z = {a,b}}
+    have pair (Z) (hz : Z ∈ I) : Z.ncard = 2 := by
+      obtain ⟨a,b,ne,_,rfl⟩ := hz
+      exact Set.ncard_pair ne
+    have good (S) (hs : S ∈ C) (Z) (hz : Z ∈ I) : ¬ Z ⊆ S := by
+      obtain ⟨a,b,ne,nab,rfl⟩ := hz
+      exact fun sub => nab (hs.2 a (sub (Set.mem_insert ..)) b (sub (by simp)) ne)
+    obtain ⟨d,meet,away⟩ := h V C I (fun _ hs => hs.1) pair good
+    refine ⟨d,?_,?_⟩
+    · rintro a b ne nab ⟨x,hx,hy⟩
+      exact away {a,b} ⟨a,b,ne,nab,rfl⟩ ⟨x,by simp [hx,hy]⟩
+    · intro S hs
+      rcases S.eq_empty_or_nonempty with rfl|hn
+      · exact ⟨Classical.arbitrary X,by simp⟩
+      · exact meet S ⟨hn,hs⟩
+
 /-- The finite graph version of positive maximality. -/
 def PM₂ (T : L.Theory) : Prop :=
   ∃ (M : T.ModelType.{0,0,0}) (α β : Type) (_ : Finite α) (_ : Finite β)
     (φ : L.Formula (α ⊕ β)), AllFiniteGraphs (Holds (M := M) φ)
+
+theorem pm₂_iff_positive_patterns :
+    PM₂ T ↔ ∃ (M : T.ModelType.{0,0,0}) (α β : Type) (_ : Finite α) (_ : Finite β)
+      (φ : L.Formula (α ⊕ β)), AllPositivePairPatterns (Holds (M := M) φ) := by
+  unfold PM₂
+  simp only [graphs_iff_patterns]
 
 theorem AllFiniteGraphs.grid {R : X → Y → Prop} (h : AllFiniteGraphs R) (n : ℕ) :
     Grid R 2 n := by

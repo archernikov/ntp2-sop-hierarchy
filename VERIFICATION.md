@@ -46,6 +46,7 @@ open FirstOrder FirstOrder.Language SimplicityViaCuts
 #print axioms SimplicityViaCuts.nsop_ntp2_not_simple
 #print axioms SimplicityViaCuts.graph_with_witnesses
 #print axioms SimplicityViaCuts.example_properties
+#print axioms SimplicityViaCuts.pm₂_iff_positive_patterns
 #print axioms SimplicityViaCuts.nsop_three_imp
 #print axioms SimplicityViaCuts.example_npm₂
 #print axioms OrderLaws.exampleTheory_iff
@@ -105,9 +106,9 @@ Palomar submission and review are separate steps.
 | --- | --- |
 | Independent challenge | Its export matched the Lake challenge export byte for byte. The source audit accepted the 2,736 transitive imports. |
 | Declarations | The five theorem types, the types and values of 17 definitions, the relation symbol inductive type and its constructor matched in the compiled modules. |
-| Axioms | The dependency audit covered 2,956 declarations in 164 solution modules, including private declarations. Only `propext`, `Classical.choice` and `Quot.sound` occurred in their closure. |
+| Axioms | The dependency audit covered 2,960 declarations in 164 solution modules, including private declarations. Only `propext`, `Classical.choice` and `Quot.sound` occurred in their closure. |
 | Comparator | Default and paranoid modes accepted all five configured theorems. |
-| Proof replay | Lean's kernel, Lean paranoid, Lean4Lean, NanoDa, con-ron and con-leche accepted the proof export and an additional export with 2,353 project roots. Both con-ron and con-leche also compared the proof with the independent challenge. |
+| Proof replay | Lean's kernel, Lean paranoid, Lean4Lean, NanoDa, con-ron and con-leche accepted the proof export and an additional export with 2,356 project roots. Both con-ron and con-leche also compared the proof with the independent challenge. |
 | Repository | The [Palomar scripts](https://github.com/PalomarRegistry/PalomarSubmission/tree/e6254aed82dfc3bace3b4a7109c2c29a1cca56e8) checked the metadata, module headers, challenge imports and local Verso rendering. The metadata also passed the v0.4 JSON schema. |
 
 ## Scope
@@ -130,7 +131,8 @@ using the examples above.
 | The two sets of sentences are the consequences in their respective languages | [`exampleExpansion_iff` and `exampleTheory_iff`](OrderLaws/Countable.lean) |
 | The expanded theory is complete, NSOP and NTP₂ | [`exampleExpansion_properties`](OrderLaws.lean) |
 | Directed girth five, an increasing chain of countable intersections, explicit formulas for the finite cycle levels and the unary pattern | [`graph_with_witnesses`](GraphLevels.lean) |
-| Separation for positive maximality in its finite graph formulation | [`nsop_three_imp`](GraphLevels/Positive.lean) and [`example_npm₂`](GraphLevels.lean) |
+| Equivalence of the pattern and graph definitions of positive maximality for pairs | [`pm₂_iff_positive_patterns`](GraphLevels/Positive.lean#L78) |
+| Separation for positive maximality | [`nsop_three_imp`](GraphLevels/Positive.lean) and [`example_npm₂`](GraphLevels.lean) |
 | Decision procedures for the graph theory and the expansion with integer indices | [`Effective.graph_correct` and `Effective.expansion_correct`](Effective.lean) |
 
 The negative assertions use bounds on finite configurations, then
