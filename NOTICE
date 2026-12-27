@@ -1,5 +1,6 @@
-Simplicity and cuts in indiscernible sequences
-Lean formalization of the SOP hierarchy and the strict order corollary
+Simplicity and the SOP hierarchy in NTP₂ theories
+Lean formalization of the finite hierarchy, the strong-theory corollary
+and a nonsimple NSOP, NTP₂ theory in the language of oriented graphs
 
 This distribution includes modified portions of the Apache-2.0 Lean
 development Finite multiplicity and Kueker's conjecture by Artem Chernikov,

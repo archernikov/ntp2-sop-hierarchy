@@ -13,12 +13,16 @@ can vary from row to row. In TP₂ both are fixed.
 SOP₁ and SOP₂ use binary trees. For n ≥ 3 we use a formula with a chain
 and no directed n-cycle. SOP, without an index, means that the sections
 of one formula form an infinite strictly increasing chain.
+
+The last two theorems separate the unindexed condition from all the
+finite levels in a complete theory with a single binary relation.
 -/
 
 open FirstOrder FirstOrder.Language
 
-namespace SimplicityViaCuts
 @[expose] public section
+
+namespace SimplicityViaCuts
 
 variable {L : Language.{0,0}} {X Y : Type}
 
@@ -115,6 +119,37 @@ def UnaryInp (T : L.Theory) :=
     Mutual L d ∧ (∀ i, Inconsistent (Holds (ψ i)) 2 (d i)) ∧
       ∀ f : ℕ → ℕ, ∃ x, ∀ i, Holds (ψ i) x (d i (f i))
 
+end SimplicityViaCuts
+
+namespace OrderLaws
+
+/-- The only nonlogical symbol is a binary relation. -/
+inductive Symbol : ℕ → Type where
+  | arrow : Symbol 2
+
+def G : Language := ⟨fun _ => Empty, Symbol⟩
+
+/-- The graph on the natural numbers with edge relation R. -/
+@[instance_reducible] def graphStructure (R : ℕ → ℕ → Prop) : G.Structure ℕ where
+  funMap := fun {_} r => nomatch (show Empty from r)
+  RelMap := fun {_} r => match (show Symbol _ from r) with
+    | .arrow => fun v => R (v 0) (v 1)
+
+end OrderLaws
+
+namespace SimplicityViaCuts
+open OrderLaws
+
+/-- All first-order sentences true in the graph (ℕ, R). -/
+def graphTheory (R : ℕ → ℕ → Prop) : G.Theory :=
+  letI := graphStructure R
+  G.completeTheory ℕ
+
+end SimplicityViaCuts
+
+namespace SimplicityViaCuts
+variable {L : Language.{0,0}}
+
 /-- Corollary 1.1. Each finite NSOPₙ condition is equivalent to simplicity
 in an NTP₂ theory. -/
 theorem simple_iff_nsopn (T : L.Theory) (h : ¬ TP₂ T) (n : ℕ) (hn : 1 ≤ n) :
@@ -132,5 +167,23 @@ theorem unary_inp_of_ntp2_nsop (T : L.Theory) (h : ¬ TP₂ T) (ns : ¬ SOP T)
 theorem strong_collapse (T : L.Theory) (h : ¬ Inp T) : ¬ TP T ↔ ¬ SOP T := by
   sorry
 
-end
+/-- A countable oriented graph whose theory is NSOP, NTP₂ and nonsimple.
+The forward chain is indexed by the rationals. The theory has every finite SOPₙ and a unary inp-pattern of depth ω. -/
+theorem graph_counterexample :
+    ∃ R : ℕ → ℕ → Prop,
+      (∀ a b, R a b → ¬ R b a) ∧
+      (∀ a b c, R a b → R b c → ¬ R c a) ∧
+      (∃ f : Rat ↪ ℕ, ∀ a b, a < b → R (f a) (f b)) ∧
+      (graphTheory R).IsComplete ∧ ¬ SOP (graphTheory R) ∧
+      ¬ TP₂ (graphTheory R) ∧ TP (graphTheory R) ∧
+      (∀ n : ℕ, 1 ≤ n → SOPn (graphTheory R) n) ∧
+      UnaryInp (graphTheory R) := by
+  sorry
+
+/-- Ordinary NSOP and NTP₂ together do not imply simplicity. -/
+theorem nsop_ntp2_not_simple :
+    ∃ (L : Language.{0,0}) (T : L.Theory), T.IsComplete ∧ ¬ SOP T ∧ ¬ TP₂ T ∧ TP T := by
+  sorry
+
 end SimplicityViaCuts
+end

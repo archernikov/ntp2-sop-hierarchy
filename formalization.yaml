@@ -7,7 +7,9 @@ project:
     For each positive integer n, an NTP₂ theory is simple if and only if
     it is NSOPₙ. An NTP₂ theory that is NSOP and nonsimple has a unary
     inp-pattern of depth ω with mutually indiscernible, 2-inconsistent
-    rows. Consequently a strong theory is simple if and only if it is NSOP.
+    rows. A strong theory is simple if and only if it is NSOP.
+    A countable oriented graph has a complete NSOP, NTP₂ theory with
+    the tree property and SOPₙ for every positive n.
   authors: ["Artem Chernikov"]
   responsible_maintainers: ["Artem Chernikov"]
   license: "Apache-2.0"
@@ -27,6 +29,15 @@ sources:
     location: "Corollaries 1.1, 5.6 and 6.3 and Theorem 6.1, draft of December 18, 2026"
     note: >-
       The digest identifies the LaTeX source of the unbylined draft.
+  - title: "A nonsimple NSOP theory without TP₂. A finite proof"
+    type: paper
+    relationship: formalizes
+    id: "sha256:6dfb2c07c9a113bcad5e2d25223baabea625a40342216ca1302f965fdd70436b"
+    location: "Theorem 1.1 and Section 10, draft of December 26, 2026"
+    note: >-
+      The digest identifies the unbylined LaTeX source. The graph
+      construction and its formal proof were developed together with
+      ChatGPT and Codex in response to the endpoint question.
   - title: "SOP₂ = SOP₃"
     authors: ["Artem Chernikov"]
     type: paper
@@ -41,7 +52,7 @@ sources:
     type: paper
     relationship: background
     id: "https://doi.org/10.1016/j.apal.2013.10.002"
-    location: "Problem 3.16"
+    location: "Problem 3.16 and the discussion immediately following it"
 related_formalizations:
   - id: "git:e1d64e31eac2c70369960820e66b65bdeda238cb"
     relationship: adapts
@@ -60,9 +71,9 @@ status:
   scope: >-
     The comparison covers all positive finite levels of the SOP hierarchy,
     the one-variable pattern obtained from the chain and height theorems,
-    and the strict order corollary for strong theories. The question
-    whether every NTP₂ theory with NSOP is simple remains open in this
-    development.
+    and the strict order corollary for strong theories. It also covers
+    the counterexample in a language with one binary relation and the
+    resulting negative answer for ordinary NSOP under NTP₂.
   sorry_count: 0
   sorry_in_definitions: 0
   axioms: ["propext", "Classical.choice", "Quot.sound"]
@@ -76,30 +87,45 @@ automation:
       prompting_notes: >-
         Formalize the finite hierarchy in NTP₂ and the strict order
         result for strong theories. Isolate the inp-pattern obtained
-        under NTP₂, NSOP and nonsimplicity.
+        under NTP₂, NSOP and nonsimplicity. Construct and check a
+        counterexample to the proposed extension to ordinary NSOP.
+        Integrate the proof with the finite hierarchy using the same
+        definitions of TP, TP₂ and SOP.
   notes: >-
-    The manuscript was developed with ChatGPT assistance. Codex wrote
-    the Lean proofs, adapted the credited code, prepared the repository
-    and ran the local checks. The status fields refer to the solution.
+    The earlier manuscript was developed with ChatGPT assistance.
+    ChatGPT developed the construction using probability measures on orders and drafted
+    its mathematical proof. Codex wrote the Lean proofs, adapted the
+    credited code, integrated the developments and ran the local checks.
+    The status fields refer to the solution.
     The challenge uses one deliberate proof hole per comparison target.
 
 fidelity:
   divergences: >-
     The formalization uses Mathlib's single-sorted first-order syntax.
     Symbols, model domains and tuple domains lie in Type 0. The language
-    may be uncountable. No completeness hypothesis on the theory is needed.
+    in the general results may be uncountable. Those results do not
+    assume completeness.
     The proof derives the tree dichotomy directly and specializes the cut
     argument to the language of a single relation. Finite approximations
     to an increasing chain of sections give the cycle obstructions.
-    The middle target combines Corollary 5.6 and Theorem 6.1. Its model
+    The unary pattern target combines Corollary 5.6 and Theorem 6.1. Its model
     realizes all transversals of the unary pattern. The definition of
     strongness only asks for finite satisfiability of transversals.
+    The graph result uses the complete theory of a relation on the
+    natural numbers. The auxiliary order distributions on finite sets
+    are restrictions of positive unital linear functionals. Quantified
+    graph formulas are handled by a finite determination lemma. The
+    theory inherits the finite levels and the unary pattern by the first
+    two targets. The two-step formulas for finite cycles are proved in
+    the solution library. The comparison does not assert decidability,
+    quantifier elimination for the expansion or the particular formulas
+    for the unary pattern in the draft.
 
 review:
   status: "agent-reviewed"
   reviewers: []
   notes: >-
-    Codex compared the statements with the draft and performed local
+    Codex compared the statements with the drafts and performed local
     proof and metadata checks. Human and registry review are pending.
 
 alignment:
@@ -122,3 +148,16 @@ alignment:
       module: "Solution"
       status: proved
       note: "For a strong theory, simplicity is equivalent to NSOP."
+    - source: "A nonsimple NSOP theory without TP₂, Theorem 1.1, with the finite hierarchy and unary pattern"
+      lean: "SimplicityViaCuts.graph_counterexample"
+      module: "Solution"
+      status: proved
+      note: >-
+        The same countable oriented graph has a rational forward chain,
+        no directed triangle and a complete NSOP, NTP₂ theory with TP,
+        all finite SOPₙ and a unary inp-pattern of depth ω.
+    - source: "A nonsimple NSOP theory without TP₂, Theorem 1.1"
+      lean: "SimplicityViaCuts.nsop_ntp2_not_simple"
+      module: "Solution"
+      status: proved
+      note: "Some complete theory is NSOP and NTP₂ and has the tree property."

@@ -4,7 +4,9 @@
   "theorem_names": [
     "SimplicityViaCuts.simple_iff_nsopn",
     "SimplicityViaCuts.unary_inp_of_ntp2_nsop",
-    "SimplicityViaCuts.strong_collapse"
+    "SimplicityViaCuts.strong_collapse",
+    "SimplicityViaCuts.graph_counterexample",
+    "SimplicityViaCuts.nsop_ntp2_not_simple"
   ],
   "definition_names": [],
   "permitted_axioms": [
